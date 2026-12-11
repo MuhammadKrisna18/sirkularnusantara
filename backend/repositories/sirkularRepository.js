@@ -1,0 +1,96 @@
+// Repository Layer (KPL: Pemisahan Akses Data SQLite dari Domain & Controller)
+
+export function createSirkularRepository(db, appendAuditLog) {
+  return {
+    getBootstrapData() {
+      const tps3rUnits = db.prepare('SELECT * FROM tps3r_units ORDER BY id').all();
+      const households = db.prepare('SELECT * FROM households ORDER BY id').all();
+      const priceIndices = db.prepare('SELECT * FROM price_indices ORDER BY id').all();
+      const collectors = db.prepare('SELECT * FROM collectors ORDER BY id').all();
+      return { tps3rUnits, households, priceIndices, collectors };
+    },
+
+    getPriceMap() {
+      const rows = db.prepare('SELECT fraction_type, median_price_rp FROM price_indices').all();
+      return Object.fromEntries(rows.map((p) => [p.fraction_type, p.median_price_rp]));
+    },
+
+    findWeighingByOfflineUuid(offlineUuid) {
+      return db.prepare('SELECT id FROM weighing_transactions WHERE offline_uuid = ?').get(offlineUuid);
+    },
+
+    insertWeighingAndAddPoints(item, points) {
+      db.prepare(`
+        INSERT INTO weighing_transactions (offline_uuid, household_id, tps3r_id, fraction_type, weight_kg, grade, is_sorted_binary, points_earned, photo_url)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        item.offline_uuid,
+        item.household_id,
+        item.tps3r_id,
+        item.fraction_type,
+        item.weight_kg,
+        item.grade,
+        item.is_sorted_binary ? 1 : 0,
+        points,
+        item.photo_url || null
+      );
+      db.prepare('UPDATE households SET points_balance = points_balance + ? WHERE id = ?').run(points, item.household_id);
+    },
+
+    logAudit(entry) {
+      return appendAuditLog(entry);
+    },
+
+    getAllBatches() {
+      return db
+        .prepare(`
+          SELECT b.*, t.name AS tps3r_name
+          FROM waste_batches b
+          JOIN tps3r_units t ON t.id = b.tps3r_id
+          ORDER BY b.id DESC
+        `)
+        .all();
+    },
+
+    getPriceIndices() {
+      return db.prepare('SELECT * FROM price_indices ORDER BY id').all();
+    },
+
+    getAllDisposals() {
+      return db
+        .prepare(`
+          SELECT d.*, t.name AS tps3r_name
+          FROM disposal_records d
+          JOIN tps3r_units t ON t.id = d.tps3r_id
+          ORDER BY d.id DESC
+        `)
+        .all();
+    },
+
+    getMovSummary() {
+      const hhStats = db.prepare('SELECT COUNT(*) AS total, SUM(is_active) AS active FROM households').get();
+      const txStats = db.prepare('SELECT COUNT(*) AS count, COALESCE(SUM(weight_kg), 0) AS total_kg FROM weighing_transactions').get();
+      const dispStats = db.prepare('SELECT COALESCE(AVG(variance_pct), 0) AS avg_var FROM disposal_records').get();
+
+      return {
+        baseline: {
+          tpaTonPerMonth: 900,
+          contaminationPct: 28,
+          costPerTonRp: 420000,
+          massBalancePct: 75,
+          activeHouseholdPct: 30
+        },
+        current: {
+          activeHouseholdPct: hhStats.total ? Math.round((hhStats.active / hhStats.total) * 100) : 0,
+          totalCollectedKg: txStats.total_kg,
+          transactionCount: txStats.count,
+          avgTpaVariancePct: Number(dispStats.avg_var.toFixed(2))
+        }
+      };
+    },
+
+    getRecentAuditLogs(limit = 50) {
+      return db.prepare('SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?').all(limit);
+    }
+  };
+}
