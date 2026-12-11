@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* Tombol minimal 48x48 px untuk kenyamanan operator lapangan (NFR-Usability) */
+.btn-field {
+  min-height: 48px;
+  min-width: 48px;
+}
