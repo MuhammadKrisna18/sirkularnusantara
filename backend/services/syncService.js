@@ -1,6 +1,3 @@
-// Application Service Layer (KPL: Dependency Injection)
-// Menerima repository dan domain rules lewat parameter agar terisolasi dan mudah diuji.
-
 export function createSyncService({ repo, rules }) {
   return {
     syncOfflineWeighings(items = [], actor = { role: 'OPERATOR', id: 'TPS3R-OP' }) {

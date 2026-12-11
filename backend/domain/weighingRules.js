@@ -1,6 +1,3 @@
-// Domain Layer Murni (KPL: Clean Architecture & DDD Invariants)
-// Tidak bergantung pada Express maupun SQLite sehingga mudah diuji (unit test).
-
 export const GRADE_FACTOR = Object.freeze({
   A: 1.0,
   B: 0.8,
@@ -16,10 +13,6 @@ export const BATCH_STATUS = Object.freeze({
   RECEIVED_LOCKED: 'RECEIVED_LOCKED'
 });
 
-/**
- * Menghitung poin Quality-Adjusted Net Weight (ADR-03):
- * Poin = Berat (kg) x Faktor Mutu (Grade A/B/C) x Harga Referensi
- */
 export function calculateQualityAdjustedPoints(weightKg, grade, referencePriceRp) {
   const weight = Number(weightKg);
   const price = Number(referencePriceRp ?? 0);
@@ -33,12 +26,6 @@ export function calculateQualityAdjustedPoints(weightKg, grade, referencePriceRp
   return Math.round(weight * factor * price);
 }
 
-/**
- * Validasi aturan bisnis transaksi penimbangan:
- * - Berat > 0
- * - Fraksi valid
- * - Grade B atau C wajib melampirkan foto bukti (perlindungan pihak lemah)
- */
 export function validateWeighingInput(item) {
   if (!item || !item.offline_uuid) {
     return { valid: false, reason: 'MISSING_OFFLINE_UUID' };
@@ -59,10 +46,6 @@ export function validateWeighingInput(item) {
   return { valid: true, reason: null };
 }
 
-/**
- * Invariant WasteBatch (Anti-Double Counting):
- * Batch yang sudah berstatus RECEIVED_LOCKED tidak boleh dipindai ulang.
- */
 export function canScanBatch(batchStatus) {
   if (batchStatus === BATCH_STATUS.RECEIVED_LOCKED) {
     return { allowed: false, reason: 'BATCH_ALREADY_LOCKED' };
@@ -70,10 +53,6 @@ export function canScanBatch(batchStatus) {
   return { allowed: true, reason: null };
 }
 
-/**
- * Menghitung persentase selisih residu TPS3R vs jembatan timbang TPA (DLH).
- * Memicu peringatan jika selisih > 3%.
- */
 export function calculateTpaVariance(tps3rResidueKg, tpaWeighbridgeKg) {
   const tps = Number(tps3rResidueKg);
   const tpa = Number(tpaWeighbridgeKg);

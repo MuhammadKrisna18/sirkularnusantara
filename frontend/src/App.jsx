@@ -65,7 +65,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Header */}
       <header className="bg-teal-800 text-white px-4 py-3 shadow-md">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -105,7 +104,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main */}
       <main className="max-w-5xl w-full mx-auto p-4 flex-1 space-y-4">
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm text-sm text-slate-700">
           <span className="font-semibold text-teal-800">Status Sistem: </span>

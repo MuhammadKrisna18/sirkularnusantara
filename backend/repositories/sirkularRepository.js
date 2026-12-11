@@ -1,5 +1,3 @@
-// Repository Layer (KPL: Pemisahan Akses Data SQLite dari Domain & Controller)
-
 export function createSirkularRepository(db, appendAuditLog) {
   return {
     getBootstrapData() {

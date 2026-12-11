@@ -13,10 +13,8 @@ const PORT = process.env.PORT || 4000;
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
 
-// Inisialisasi schema & seed data otomatis jika database kosong
 seedDatabase({ force: false });
 
-// Composition Root (KPL: Dependency Injection)
 const repo = createSirkularRepository(db, appendAuditLog);
 const syncService = createSyncService({ repo, rules: weighingRules });
 const apiRoutes = createApiRoutes({ repo, syncService });

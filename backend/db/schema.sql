@@ -1,5 +1,3 @@
--- Skema Basis Data SirkularNusantara (Selaras dengan System Design)
-
 CREATE TABLE IF NOT EXISTS tps3r_units (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT UNIQUE NOT NULL,

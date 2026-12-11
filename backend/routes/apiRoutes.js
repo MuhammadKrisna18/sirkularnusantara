@@ -1,6 +1,5 @@
 import { Router } from 'express';
 
-// Controller / Routes Layer (KPL: Hanya menangani HTTP & delegasi ke Service/Repository)
 export function createApiRoutes({ repo, syncService }) {
   const router = Router();
 
