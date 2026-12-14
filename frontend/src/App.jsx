@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Wifi, WifiOff, RefreshCw, ShieldCheck, Database, QrCode } from 'lucide-react';
 import { offlineDb } from './db/offlineDb';
 import { fetchBootstrap, fetchDashboardMov, syncPendingWeighings } from './services/api';
+import OperatorWeighingView from './components/OperatorWeighingView';
 
 const ROLES = [
   { id: 'OPERATOR', label: 'Operator TPS3R (Mobile)' },
@@ -19,6 +20,7 @@ export default function App() {
   const [householdCount, setHouseholdCount] = useState(0);
   const [mov, setMov] = useState(null);
   const [statusMsg, setStatusMsg] = useState('Memuat data awal...');
+  const [syncVersion, setSyncVersion] = useState(0);
 
   async function refreshLocalCounts() {
     const [p, t, h] = await Promise.all([
@@ -35,8 +37,8 @@ export default function App() {
     async function init() {
       try {
         if (!isOfflineSim) {
-          await fetchBootstrap();
-          const movData = await fetchDashboardMov();
+          await fetchBootstrap(role);
+          const movData = await fetchDashboardMov(role);
           setMov(movData);
           setStatusMsg('Terhubung ke SQLite & cache IndexedDB siap untuk mode offline.');
         }
@@ -47,7 +49,7 @@ export default function App() {
       }
     }
     init();
-  }, [isOfflineSim]);
+  }, [isOfflineSim, role]);
 
   async function handleSync() {
     if (isOfflineSim) {
@@ -55,9 +57,13 @@ export default function App() {
       return;
     }
     try {
-      const res = await syncPendingWeighings();
+      const res = await syncPendingWeighings(role);
+      await fetchBootstrap(role);
+      const movData = await fetchDashboardMov(role);
+      setMov(movData);
       await refreshLocalCounts();
-      setStatusMsg(`Sinkronisasi selesai: ${res.syncedCount} transaksi terkirim.`);
+      setSyncVersion((v) => v + 1);
+      setStatusMsg(`Sinkronisasi selesai: ${res.syncedCount} transaksi terkirim ke SQLite.`);
     } catch {
       setStatusMsg('Gagal menyinkronkan ke server.');
     }
@@ -124,7 +130,7 @@ export default function App() {
               <QrCode size={18} /> Peran Aktif (RBAC)
             </div>
             <p className="mt-2 text-lg font-bold text-slate-900">{ROLES.find((r) => r.id === role)?.label}</p>
-            <p className="text-xs text-slate-500">Kerangka UI siap diisi modul per peran</p>
+            <p className="text-xs text-slate-500">Akses dibatasi sesuai peran</p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -135,10 +141,22 @@ export default function App() {
               {mov ? `${mov.current.activeHouseholdPct}% KK Aktif` : 'Siap'}
             </p>
             <p className="text-xs text-slate-500">
-              {mov ? `${mov.current.transactionCount} transaksi awal tercatat` : 'Menunggu sinkronisasi'}
+              {mov ? `${mov.current.transactionCount} transaksi tercatat` : 'Menunggu sinkronisasi'}
             </p>
           </div>
         </div>
+
+        {role === 'OPERATOR' ? (
+          <OperatorWeighingView
+            key={syncVersion}
+            isOfflineSim={isOfflineSim}
+            onQueueChanged={refreshLocalCounts}
+          />
+        ) : (
+          <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-600">
+            Tampilan untuk peran <span className="font-bold text-slate-900">{ROLES.find((r) => r.id === role)?.label}</span> akan dibuat pada Tahap 2 & Tahap 3.
+          </div>
+        )}
       </main>
     </div>
   );
