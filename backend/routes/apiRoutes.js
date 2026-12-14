@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createApiRoutes({ repo, syncService, batchService }) {
+export function createApiRoutes({ repo, syncService, batchService, collectorService }) {
   const router = Router();
 
   function getActor(req, fallbackRole = 'OPERATOR') {
@@ -42,12 +42,73 @@ export function createApiRoutes({ repo, syncService, batchService }) {
     res.json(result);
   });
 
+  router.get('/collector-transactions', (req, res) => {
+    const actor = getActor(req, 'OPERATOR');
+    if (actor.role !== 'PENGEPUL') {
+      return res.status(403).json({
+        ok: false,
+        message: 'Akses ditolak: harga beli pribadi pengepul bersifat privat.'
+      });
+    }
+    const collectorId = Number(req.query.collectorId || 1);
+    res.json(repo.getCollectorTransactions(collectorId));
+  });
+
+  router.post('/collector-transactions', (req, res) => {
+    const actor = getActor(req, 'OPERATOR');
+    if (actor.role !== 'PENGEPUL') {
+      return res.status(403).json({
+        ok: false,
+        message: 'Hanya peran Pengepul yang dapat mencatat pembelian privat.'
+      });
+    }
+    try {
+      const result = collectorService.recordPrivatePurchase(req.body, actor);
+      if (!result.ok) return res.status(409).json(result);
+      res.status(201).json(result);
+    } catch (err) {
+      res.status(400).json({ ok: false, message: err.message });
+    }
+  });
+
+  router.get('/households/:id/ledger', (req, res) => {
+    const data = repo.getHouseholdLedger(Number(req.params.id));
+    if (!data) return res.status(404).json({ ok: false, message: 'Data KK tidak ditemukan.' });
+    res.json(data);
+  });
+
   router.get('/mass-balance', (_req, res) => {
     res.json(repo.getMassBalanceSummary());
   });
 
   router.get('/price-indices', (_req, res) => {
     res.json(repo.getPriceIndices());
+  });
+
+  router.put('/price-indices/:fraction', (req, res) => {
+    const actor = getActor(req, 'OPERATOR');
+    if (actor.role !== 'KOPERASI') {
+      return res.status(403).json({
+        ok: false,
+        message: 'Hanya Koperasi yang berwenang memperbarui Indeks Harga Referensi.'
+      });
+    }
+    const fraction_type = String(req.params.fraction).toUpperCase();
+    const updated = repo.updatePriceIndex({
+      fraction_type,
+      min_price_rp: Number(req.body.min_price_rp),
+      max_price_rp: Number(req.body.max_price_rp),
+      median_price_rp: Number(req.body.median_price_rp)
+    });
+    repo.logAudit({
+      actorRole: actor.role,
+      actorId: actor.id,
+      action: 'UPDATE_PRICE_INDEX',
+      entityName: 'price_indices',
+      entityId: fraction_type,
+      payload: updated
+    });
+    res.json(updated);
   });
 
   router.get('/disposals', (_req, res) => {

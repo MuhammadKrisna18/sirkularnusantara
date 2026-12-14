@@ -108,3 +108,63 @@ export async function recordDisposal(payload, role = 'OPERATOR') {
   if (!res.ok) throw new Error(data.message || 'Gagal mencatat residu');
   return data;
 }
+
+export async function fetchCollectorTransactions(collectorId, role = 'PENGEPUL') {
+  const res = await fetch(`${API_BASE}/collector-transactions?collectorId=${collectorId}`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat transaksi pengepul');
+  return res.json();
+}
+
+export async function createCollectorPurchase(payload, role = 'PENGEPUL') {
+  const res = await fetch(`${API_BASE}/collector-transactions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-role': role
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal mencatat pembelian');
+  return data;
+}
+
+export async function fetchHouseholdLedger(householdId, role = 'WARGA') {
+  const res = await fetch(`${API_BASE}/households/${householdId}/ledger`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat buku tabungan warga');
+  return res.json();
+}
+
+export async function fetchPriceIndices(role = 'KOPERASI') {
+  const res = await fetch(`${API_BASE}/price-indices`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat indeks harga');
+  return res.json();
+}
+
+export async function updatePriceIndex(fraction, payload, role = 'KOPERASI') {
+  const res = await fetch(`${API_BASE}/price-indices/${fraction}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-role': role
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal memperbarui indeks harga');
+  return data;
+}
+
+export async function fetchAuditLogs(role = 'KOPERASI') {
+  const res = await fetch(`${API_BASE}/audit-logs`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat audit log');
+  return res.json();
+}

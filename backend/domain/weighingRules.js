@@ -95,3 +95,12 @@ export function calculateTpaVariance(tps3rResidueKg, tpaWeighbridgeKg) {
     isAlert: variancePct > 3.0
   };
 }
+
+export function calculatePrivatePurchaseTotal(netWeightKg, pricePerKg) {
+  const weight = Number(netWeightKg);
+  const price = Number(pricePerKg);
+  if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(price) || price <= 0) {
+    throw new Error('Berat dan harga beli pengepul harus lebih dari 0.');
+  }
+  return Math.round(weight * price);
+}

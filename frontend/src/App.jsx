@@ -4,7 +4,9 @@ import { offlineDb } from './db/offlineDb';
 import { fetchBootstrap, fetchDashboardMov, syncPendingWeighings } from './services/api';
 import OperatorWeighingView from './components/OperatorWeighingView';
 import BatchQrPanel from './components/BatchQrPanel';
-import MassBalancePanel from './components/MassBalancePanel';
+import CollectorView from './components/CollectorView';
+import HouseholdLedgerView from './components/HouseholdLedgerView';
+import GovernanceDashboardView from './components/GovernanceDashboardView';
 
 const ROLES = [
   { id: 'OPERATOR', label: 'Operator TPS3R (Mobile)' },
@@ -189,13 +191,15 @@ export default function App() {
         )}
 
         {(role === 'KOPERASI' || role === 'DLH') && (
-          <MassBalancePanel role={role} isOfflineSim={isOfflineSim} />
+          <GovernanceDashboardView role={role} isOfflineSim={isOfflineSim} />
         )}
 
-        {(role === 'PENGEPUL' || role === 'WARGA') && (
-          <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-600">
-            Tampilan untuk peran <span className="font-bold text-slate-900">{ROLES.find((r) => r.id === role)?.label}</span> akan dibuat pada Tahap 3.
-          </div>
+        {role === 'PENGEPUL' && (
+          <CollectorView role={role} isOfflineSim={isOfflineSim} />
+        )}
+
+        {role === 'WARGA' && (
+          <HouseholdLedgerView role={role} isOfflineSim={isOfflineSim} />
         )}
       </main>
     </div>

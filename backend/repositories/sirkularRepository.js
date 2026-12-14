@@ -94,6 +94,60 @@ export function createSirkularRepository(db, appendAuditLog) {
       return db.prepare('SELECT * FROM price_indices ORDER BY id').all();
     },
 
+    updatePriceIndex({ fraction_type, min_price_rp, max_price_rp, median_price_rp }) {
+      db.prepare(`
+        UPDATE price_indices
+        SET min_price_rp = ?, max_price_rp = ?, median_price_rp = ?, effective_date = date('now')
+        WHERE fraction_type = ?
+      `).run(min_price_rp, max_price_rp, median_price_rp, fraction_type);
+      return db.prepare('SELECT * FROM price_indices WHERE fraction_type = ?').get(fraction_type);
+    },
+
+    getCollectorTransactions(collectorId) {
+      return db
+        .prepare(`
+          SELECT ct.*, b.batch_qr_code, b.fraction_type, b.net_weight_kg, b.grade, t.name AS tps3r_name
+          FROM collector_transactions ct
+          JOIN waste_batches b ON b.id = ct.batch_id
+          JOIN tps3r_units t ON t.id = b.tps3r_id
+          WHERE ct.collector_id = ?
+          ORDER BY ct.id DESC
+        `)
+        .all(collectorId);
+    },
+
+    insertCollectorTransaction({ collector_id, batch_id, private_price_per_kg, total_value_private, notes }) {
+      const info = db
+        .prepare(`
+          INSERT INTO collector_transactions (collector_id, batch_id, private_price_per_kg, total_value_private, notes)
+          VALUES (?, ?, ?, ?, ?)
+        `)
+        .run(collector_id, batch_id, private_price_per_kg, total_value_private, notes || null);
+      return db.prepare('SELECT * FROM collector_transactions WHERE id = ?').get(info.lastInsertRowid);
+    },
+
+    getHouseholdLedger(householdId) {
+      const household = db
+        .prepare(`
+          SELECT h.*, t.name AS tps3r_name
+          FROM households h
+          JOIN tps3r_units t ON t.id = h.tps3r_id
+          WHERE h.id = ?
+        `)
+        .get(householdId);
+      if (!household) return null;
+      const transactions = db
+        .prepare(`
+          SELECT w.*, t.name AS tps3r_name
+          FROM weighing_transactions w
+          JOIN tps3r_units t ON t.id = w.tps3r_id
+          WHERE w.household_id = ?
+          ORDER BY w.id DESC
+        `)
+        .all(householdId);
+      return { household, transactions };
+    },
+
     getAllDisposals() {
       return db
         .prepare(`

@@ -7,6 +7,7 @@ import {
   calculateBatchNetWeight,
   canScanBatch,
   calculateTpaVariance,
+  calculatePrivatePurchaseTotal,
   BATCH_STATUS
 } from '../domain/weighingRules.js';
 
@@ -71,5 +72,10 @@ describe('Domain Layer — Aturan Bisnis SirkularNusantara', () => {
     const alert = calculateTpaVariance(1000, 1050);
     assert.equal(alert.variancePct, 5);
     assert.equal(alert.isAlert, true);
+  });
+
+  it('menghitung total nilai pembelian privat pengepul dengan validasi > 0', () => {
+    assert.equal(calculatePrivatePurchaseTotal(114, 3250), 370500);
+    assert.throws(() => calculatePrivatePurchaseTotal(100, 0));
   });
 });
