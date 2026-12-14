@@ -1,3 +1,6 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { db, appendAuditLog } from './db/database.js';
@@ -8,6 +11,10 @@ import { createSyncService } from './services/syncService.js';
 import { createBatchService } from './services/batchService.js';
 import { createCollectorService } from './services/collectorService.js';
 import { createApiRoutes } from './routes/apiRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_DIST = path.join(__dirname, '..', 'frontend', 'dist');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -25,6 +32,14 @@ const apiRoutes = createApiRoutes({ repo, syncService, batchService, collectorSe
 
 app.use('/api', apiRoutes);
 
-app.listen(PORT, () => {
-  console.log(`SirkularNusantara Backend berjalan di http://localhost:${PORT}`);
+if (fs.existsSync(FRONTEND_DIST)) {
+  app.use(express.static(FRONTEND_DIST));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(FRONTEND_DIST, 'index.html'));
+  });
+}
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`SirkularNusantara (PWA + API) berjalan di http://localhost:${PORT}`);
 });
