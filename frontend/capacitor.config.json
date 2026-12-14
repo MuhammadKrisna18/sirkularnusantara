@@ -1,0 +1,9 @@
+{
+  "appId": "id.sirkularnusantara.app",
+  "appName": "SirkularNusantara",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

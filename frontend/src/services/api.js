@@ -1,6 +1,7 @@
 import { offlineDb, cacheBootstrapData } from '../db/offlineDb';
 
-const API_BASE = '/api';
+const isCapacitor = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+const API_BASE = isCapacitor ? 'http://localhost:4000/api' : '/api';
 
 export async function fetchBootstrap(role = 'OPERATOR') {
   const res = await fetch(`${API_BASE}/bootstrap`, {
