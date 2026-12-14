@@ -5,6 +5,7 @@ import { seedDatabase } from './db/seed.js';
 import * as weighingRules from './domain/weighingRules.js';
 import { createSirkularRepository } from './repositories/sirkularRepository.js';
 import { createSyncService } from './services/syncService.js';
+import { createBatchService } from './services/batchService.js';
 import { createApiRoutes } from './routes/apiRoutes.js';
 
 const app = express();
@@ -17,7 +18,8 @@ seedDatabase({ force: false });
 
 const repo = createSirkularRepository(db, appendAuditLog);
 const syncService = createSyncService({ repo, rules: weighingRules });
-const apiRoutes = createApiRoutes({ repo, syncService });
+const batchService = createBatchService({ repo, rules: weighingRules });
+const apiRoutes = createApiRoutes({ repo, syncService, batchService });
 
 app.use('/api', apiRoutes);
 

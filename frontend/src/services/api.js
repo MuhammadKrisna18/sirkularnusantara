@@ -43,3 +43,68 @@ export async function fetchDashboardMov(role = 'DLH') {
   if (!res.ok) throw new Error('Gagal memuat KPI MOV');
   return res.json();
 }
+
+export async function fetchBatches(role = 'OPERATOR') {
+  const res = await fetch(`${API_BASE}/batches`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat Batch QR');
+  return res.json();
+}
+
+export async function createBatchQr(payload, role = 'OPERATOR') {
+  const res = await fetch(`${API_BASE}/batches`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-role': role
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.reason || 'Gagal membuat Batch QR');
+  return data;
+}
+
+export async function scanBatchQr(batchQrCode, nextStatus = 'RECEIVED_LOCKED', role = 'OPERATOR') {
+  const res = await fetch(`${API_BASE}/batches/scan`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-role': role
+    },
+    body: JSON.stringify({ batch_qr_code: batchQrCode, next_status: nextStatus })
+  });
+  const data = await res.json();
+  return { status: res.status, ...data };
+}
+
+export async function fetchMassBalance(role = 'KOPERASI') {
+  const res = await fetch(`${API_BASE}/mass-balance`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat neraca massa');
+  return res.json();
+}
+
+export async function fetchDisposals(role = 'DLH') {
+  const res = await fetch(`${API_BASE}/disposals`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat data residu TPA');
+  return res.json();
+}
+
+export async function recordDisposal(payload, role = 'OPERATOR') {
+  const res = await fetch(`${API_BASE}/disposals`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-user-role': role
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Gagal mencatat residu');
+  return data;
+}

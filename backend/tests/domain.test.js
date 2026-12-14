@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   calculateQualityAdjustedPoints,
   validateWeighingInput,
+  validateBatchInput,
+  calculateBatchNetWeight,
   canScanBatch,
   calculateTpaVariance,
   BATCH_STATUS
@@ -34,6 +36,22 @@ describe('Domain Layer — Aturan Bisnis SirkularNusantara', () => {
       photo_url: 'data:image/png;base64,abc'
     });
     assert.equal(resBWithPhoto.valid, true);
+  });
+
+  it('menolak pembuatan Batch QR Grade B/C tanpa foto bukti dan menghitung berat bersih', () => {
+    const invalidBatch = validateBatchInput({
+      tps3r_id: 1,
+      fraction_type: 'KERTAS',
+      gross_weight_kg: 50,
+      grade: 'C',
+      photo_proof_url: null
+    });
+    assert.equal(invalidBatch.valid, false);
+    assert.equal(invalidBatch.reason, 'REJECTED_NO_PHOTO');
+
+    const net = calculateBatchNetWeight(100, 'B');
+    assert.equal(net.netWeightKg, 80);
+    assert.equal(net.contaminationPct, 10);
   });
 
   it('menolak scan ulang Batch QR yang sudah berstatus RECEIVED_LOCKED (anti-double counting)', () => {

@@ -50,6 +50,46 @@ export function createSirkularRepository(db, appendAuditLog) {
         .all();
     },
 
+    findBatchByQr(qrCode) {
+      return db
+        .prepare(`
+          SELECT b.*, t.name AS tps3r_name
+          FROM waste_batches b
+          JOIN tps3r_units t ON t.id = b.tps3r_id
+          WHERE b.batch_qr_code = ?
+        `)
+        .get(qrCode);
+    },
+
+    createBatch(batch) {
+      const info = db
+        .prepare(`
+          INSERT INTO waste_batches (batch_qr_code, tps3r_id, fraction_type, gross_weight_kg, net_weight_kg, grade, contamination_pct, photo_proof_url, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          batch.batch_qr_code,
+          batch.tps3r_id,
+          batch.fraction_type,
+          batch.gross_weight_kg,
+          batch.net_weight_kg,
+          batch.grade,
+          batch.contamination_pct,
+          batch.photo_proof_url || null,
+          batch.status
+        );
+      return this.findBatchByQr(batch.batch_qr_code) || { id: info.lastInsertRowid, ...batch };
+    },
+
+    updateBatchStatus(qrCode, status) {
+      if (status === 'RECEIVED_LOCKED') {
+        db.prepare(`UPDATE waste_batches SET status = ?, locked_at = datetime('now') WHERE batch_qr_code = ?`).run(status, qrCode);
+      } else {
+        db.prepare('UPDATE waste_batches SET status = ? WHERE batch_qr_code = ?').run(status, qrCode);
+      }
+      return this.findBatchByQr(qrCode);
+    },
+
     getPriceIndices() {
       return db.prepare('SELECT * FROM price_indices ORDER BY id').all();
     },
@@ -61,6 +101,41 @@ export function createSirkularRepository(db, appendAuditLog) {
           FROM disposal_records d
           JOIN tps3r_units t ON t.id = d.tps3r_id
           ORDER BY d.id DESC
+        `)
+        .all();
+    },
+
+    insertDisposalRecord({ tps3r_id, tps3r_residue_kg, tpa_weighbridge_kg, variance_pct, truck_plate }) {
+      const info = db
+        .prepare(`
+          INSERT INTO disposal_records (tps3r_id, tps3r_residue_kg, tpa_weighbridge_kg, variance_pct, truck_plate)
+          VALUES (?, ?, ?, ?, ?)
+        `)
+        .run(tps3r_id, tps3r_residue_kg, tpa_weighbridge_kg, variance_pct, truck_plate);
+      return db
+        .prepare(`
+          SELECT d.*, t.name AS tps3r_name
+          FROM disposal_records d
+          JOIN tps3r_units t ON t.id = d.tps3r_id
+          WHERE d.id = ?
+        `)
+        .get(info.lastInsertRowid);
+    },
+
+    getMassBalanceSummary() {
+      return db
+        .prepare(`
+          SELECT
+            t.id AS tps3r_id,
+            t.code,
+            t.name,
+            t.is_pilot,
+            COALESCE((SELECT SUM(w.weight_kg) FROM weighing_transactions w WHERE w.tps3r_id = t.id), 0) AS input_kg,
+            COALESCE((SELECT SUM(b.gross_weight_kg) FROM waste_batches b WHERE b.tps3r_id = t.id AND b.fraction_type != 'RESIDU'), 0) AS sorted_output_kg,
+            COALESCE((SELECT SUM(d.tps3r_residue_kg) FROM disposal_records d WHERE d.tps3r_id = t.id), 0) AS residue_kg
+          FROM tps3r_units t
+          WHERE t.is_pilot = 1 OR EXISTS (SELECT 1 FROM weighing_transactions w WHERE w.tps3r_id = t.id)
+          ORDER BY t.id
         `)
         .all();
     },

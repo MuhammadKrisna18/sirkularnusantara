@@ -46,6 +46,36 @@ export function validateWeighingInput(item) {
   return { valid: true, reason: null };
 }
 
+export function validateBatchInput(input) {
+  if (!input || !input.tps3r_id) {
+    return { valid: false, reason: 'MISSING_TPS3R' };
+  }
+  if (!VALID_FRACTIONS.includes(input.fraction_type)) {
+    return { valid: false, reason: 'INVALID_FRACTION' };
+  }
+  const gross = Number(input.gross_weight_kg);
+  if (!Number.isFinite(gross) || gross <= 0) {
+    return { valid: false, reason: 'INVALID_WEIGHT' };
+  }
+  if (!GRADE_FACTOR[input.grade]) {
+    return { valid: false, reason: 'INVALID_GRADE' };
+  }
+  if ((input.grade === 'B' || input.grade === 'C') && !input.photo_proof_url) {
+    return { valid: false, reason: 'REJECTED_NO_PHOTO' };
+  }
+  return { valid: true, reason: null };
+}
+
+export function calculateBatchNetWeight(grossWeightKg, grade) {
+  const gross = Number(grossWeightKg);
+  const factor = GRADE_FACTOR[grade] ?? 1.0;
+  const contaminationPct = grade === 'A' ? 3.0 : grade === 'B' ? 10.0 : 20.0;
+  return {
+    netWeightKg: Number((gross * factor).toFixed(2)),
+    contaminationPct
+  };
+}
+
 export function canScanBatch(batchStatus) {
   if (batchStatus === BATCH_STATUS.RECEIVED_LOCKED) {
     return { allowed: false, reason: 'BATCH_ALREADY_LOCKED' };

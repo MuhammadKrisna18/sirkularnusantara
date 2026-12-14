@@ -3,6 +3,8 @@ import { Wifi, WifiOff, RefreshCw, ShieldCheck, Database, QrCode } from 'lucide-
 import { offlineDb } from './db/offlineDb';
 import { fetchBootstrap, fetchDashboardMov, syncPendingWeighings } from './services/api';
 import OperatorWeighingView from './components/OperatorWeighingView';
+import BatchQrPanel from './components/BatchQrPanel';
+import MassBalancePanel from './components/MassBalancePanel';
 
 const ROLES = [
   { id: 'OPERATOR', label: 'Operator TPS3R (Mobile)' },
@@ -14,6 +16,7 @@ const ROLES = [
 
 export default function App() {
   const [role, setRole] = useState('OPERATOR');
+  const [operatorTab, setOperatorTab] = useState('WEIGHING');
   const [isOfflineSim, setIsOfflineSim] = useState(!navigator.onLine);
   const [pendingCount, setPendingCount] = useState(0);
   const [tps3rCount, setTps3rCount] = useState(0);
@@ -146,15 +149,52 @@ export default function App() {
           </div>
         </div>
 
-        {role === 'OPERATOR' ? (
-          <OperatorWeighingView
-            key={syncVersion}
-            isOfflineSim={isOfflineSim}
-            onQueueChanged={refreshLocalCounts}
-          />
-        ) : (
+        {role === 'OPERATOR' && (
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOperatorTab('WEIGHING')}
+                className={`btn-field px-4 rounded-xl text-sm font-bold border cursor-pointer ${
+                  operatorTab === 'WEIGHING'
+                    ? 'bg-teal-700 text-white border-teal-700'
+                    : 'bg-white text-slate-700 border-slate-300'
+                }`}
+              >
+                1. Timbang Warga (Offline)
+              </button>
+              <button
+                type="button"
+                onClick={() => setOperatorTab('BATCH_QR')}
+                className={`btn-field px-4 rounded-xl text-sm font-bold border cursor-pointer ${
+                  operatorTab === 'BATCH_QR'
+                    ? 'bg-teal-700 text-white border-teal-700'
+                    : 'bg-white text-slate-700 border-slate-300'
+                }`}
+              >
+                2. Batch QR & Anti-Ganda
+              </button>
+            </div>
+
+            {operatorTab === 'WEIGHING' ? (
+              <OperatorWeighingView
+                key={syncVersion}
+                isOfflineSim={isOfflineSim}
+                onQueueChanged={refreshLocalCounts}
+              />
+            ) : (
+              <BatchQrPanel role={role} isOfflineSim={isOfflineSim} />
+            )}
+          </div>
+        )}
+
+        {(role === 'KOPERASI' || role === 'DLH') && (
+          <MassBalancePanel role={role} isOfflineSim={isOfflineSim} />
+        )}
+
+        {(role === 'PENGEPUL' || role === 'WARGA') && (
           <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-600">
-            Tampilan untuk peran <span className="font-bold text-slate-900">{ROLES.find((r) => r.id === role)?.label}</span> akan dibuat pada Tahap 2 & Tahap 3.
+            Tampilan untuk peran <span className="font-bold text-slate-900">{ROLES.find((r) => r.id === role)?.label}</span> akan dibuat pada Tahap 3.
           </div>
         )}
       </main>
