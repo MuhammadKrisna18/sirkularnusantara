@@ -1,10 +1,17 @@
 import { offlineDb, cacheBootstrapData } from '../db/offlineDb';
 
-const isCapacitor = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
-const API_BASE = isCapacitor ? 'http://localhost:4000/api' : '/api';
+function getApiBase() {
+  if (typeof window === 'undefined') return '/api';
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  const port = window.location?.port;
+  if (isNative || (window.location?.hostname === 'localhost' && port !== '4000' && port !== '5173')) {
+    return 'http://localhost:4000/api';
+  }
+  return '/api';
+}
 
 export async function fetchBootstrap(role = 'OPERATOR') {
-  const res = await fetch(`${API_BASE}/bootstrap`, {
+  const res = await fetch(`${getApiBase()}/bootstrap`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat data master');
@@ -17,7 +24,7 @@ export async function syncPendingWeighings(role = 'OPERATOR', actorId = 'TPS3R-O
   const pending = await offlineDb.pendingWeighings.where('synced').equals(0).toArray();
   if (pending.length === 0) return { syncedCount: 0, results: [] };
 
-  const res = await fetch(`${API_BASE}/sync/weighings`, {
+  const res = await fetch(`${getApiBase()}/sync/weighings`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -38,7 +45,7 @@ export async function syncPendingWeighings(role = 'OPERATOR', actorId = 'TPS3R-O
 }
 
 export async function fetchDashboardMov(role = 'DLH') {
-  const res = await fetch(`${API_BASE}/dashboard/mov`, {
+  const res = await fetch(`${getApiBase()}/dashboard/mov`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat KPI MOV');
@@ -46,7 +53,7 @@ export async function fetchDashboardMov(role = 'DLH') {
 }
 
 export async function fetchBatches(role = 'OPERATOR') {
-  const res = await fetch(`${API_BASE}/batches`, {
+  const res = await fetch(`${getApiBase()}/batches`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat Batch QR');
@@ -54,7 +61,7 @@ export async function fetchBatches(role = 'OPERATOR') {
 }
 
 export async function createBatchQr(payload, role = 'OPERATOR') {
-  const res = await fetch(`${API_BASE}/batches`, {
+  const res = await fetch(`${getApiBase()}/batches`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -68,7 +75,7 @@ export async function createBatchQr(payload, role = 'OPERATOR') {
 }
 
 export async function scanBatchQr(batchQrCode, nextStatus = 'RECEIVED_LOCKED', role = 'OPERATOR') {
-  const res = await fetch(`${API_BASE}/batches/scan`, {
+  const res = await fetch(`${getApiBase()}/batches/scan`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -81,7 +88,7 @@ export async function scanBatchQr(batchQrCode, nextStatus = 'RECEIVED_LOCKED', r
 }
 
 export async function fetchMassBalance(role = 'KOPERASI') {
-  const res = await fetch(`${API_BASE}/mass-balance`, {
+  const res = await fetch(`${getApiBase()}/mass-balance`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat neraca massa');
@@ -89,7 +96,7 @@ export async function fetchMassBalance(role = 'KOPERASI') {
 }
 
 export async function fetchDisposals(role = 'DLH') {
-  const res = await fetch(`${API_BASE}/disposals`, {
+  const res = await fetch(`${getApiBase()}/disposals`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat data residu TPA');
@@ -97,7 +104,7 @@ export async function fetchDisposals(role = 'DLH') {
 }
 
 export async function recordDisposal(payload, role = 'OPERATOR') {
-  const res = await fetch(`${API_BASE}/disposals`, {
+  const res = await fetch(`${getApiBase()}/disposals`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -111,7 +118,7 @@ export async function recordDisposal(payload, role = 'OPERATOR') {
 }
 
 export async function fetchCollectorTransactions(collectorId, role = 'PENGEPUL') {
-  const res = await fetch(`${API_BASE}/collector-transactions?collectorId=${collectorId}`, {
+  const res = await fetch(`${getApiBase()}/collector-transactions?collectorId=${collectorId}`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat transaksi pengepul');
@@ -119,7 +126,7 @@ export async function fetchCollectorTransactions(collectorId, role = 'PENGEPUL')
 }
 
 export async function createCollectorPurchase(payload, role = 'PENGEPUL') {
-  const res = await fetch(`${API_BASE}/collector-transactions`, {
+  const res = await fetch(`${getApiBase()}/collector-transactions`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -133,7 +140,7 @@ export async function createCollectorPurchase(payload, role = 'PENGEPUL') {
 }
 
 export async function fetchHouseholdLedger(householdId, role = 'WARGA') {
-  const res = await fetch(`${API_BASE}/households/${householdId}/ledger`, {
+  const res = await fetch(`${getApiBase()}/households/${householdId}/ledger`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat buku tabungan warga');
@@ -141,7 +148,7 @@ export async function fetchHouseholdLedger(householdId, role = 'WARGA') {
 }
 
 export async function fetchPriceIndices(role = 'KOPERASI') {
-  const res = await fetch(`${API_BASE}/price-indices`, {
+  const res = await fetch(`${getApiBase()}/price-indices`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat indeks harga');
@@ -149,7 +156,7 @@ export async function fetchPriceIndices(role = 'KOPERASI') {
 }
 
 export async function updatePriceIndex(fraction, payload, role = 'KOPERASI') {
-  const res = await fetch(`${API_BASE}/price-indices/${fraction}`, {
+  const res = await fetch(`${getApiBase()}/price-indices/${fraction}`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -163,7 +170,7 @@ export async function updatePriceIndex(fraction, payload, role = 'KOPERASI') {
 }
 
 export async function fetchAuditLogs(role = 'KOPERASI') {
-  const res = await fetch(`${API_BASE}/audit-logs`, {
+  const res = await fetch(`${getApiBase()}/audit-logs`, {
     headers: { 'x-user-role': role }
   });
   if (!res.ok) throw new Error('Gagal memuat audit log');

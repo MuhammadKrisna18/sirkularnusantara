@@ -63,8 +63,8 @@ export default function App() {
       await refreshLocalCounts();
       setSyncVersion((v) => v + 1);
       setStatusMsg(`Sinkronisasi selesai: ${res.syncedCount} transaksi terkirim.`);
-    } catch {
-      setStatusMsg('Gagal menyinkronkan ke server.');
+    } catch (err) {
+      setStatusMsg(`Gagal Sync: ${err?.message || 'Koneksi ke server laptop (port 4000) terputus.'}`);
     }
   }
 
