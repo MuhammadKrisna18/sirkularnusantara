@@ -24,6 +24,12 @@ export function createApiRoutes({ repo, syncService, batchService, collectorServ
     res.json(result);
   });
 
+  router.get('/weighings/unbatched', (req, res) => {
+    const tps3rId = req.query.tps3rId || null;
+    const fraction = req.query.fraction || null;
+    res.json(repo.getUnbatchedWeighings(tps3rId, fraction));
+  });
+
   router.get('/batches', (_req, res) => {
     res.json(repo.getAllBatches());
   });

@@ -21,6 +21,10 @@ export function createBatchService({ repo, rules }) {
         status: rules.BATCH_STATUS.CREATED
       });
 
+      if (Array.isArray(input.weighing_ids) && input.weighing_ids.length > 0) {
+        repo.linkWeighingsToBatch(created.id, input.weighing_ids);
+      }
+
       repo.logAudit({
         actorRole: actor.role,
         actorId: actor.id,

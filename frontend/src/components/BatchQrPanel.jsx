@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle, Camera } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
-import { createBatchQr, fetchBatches, scanBatchQr } from '../services/api';
+import { createBatchQr, fetchBatches, fetchUnbatchedWeighings, scanBatchQr } from '../services/api';
 
 const FRACTIONS = ['ORGANIK', 'PLASTIK', 'LOGAM', 'KERTAS', 'RESIDU'];
 
@@ -20,6 +20,8 @@ const DEMO_BATCH_PHOTO =
 export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rList, setTps3rList] = useState([]);
   const [batches, setBatches] = useState([]);
+  const [unbatched, setUnbatched] = useState([]);
+  const [selectedWeighingIds, setSelectedWeighingIds] = useState([]);
   const [tps3rId, setTps3rId] = useState('1');
   const [fractionType, setFractionType] = useState('PLASTIK');
   const [grossWeightKg, setGrossWeightKg] = useState('');
@@ -35,15 +37,39 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
     setTps3rList(units);
     if (units.length > 0 && !tps3rId) setTps3rId(String(units[0].id));
     if (!isOfflineSim) {
-      const list = await fetchBatches(role);
+      const [list, pendingWeighings] = await Promise.all([
+        fetchBatches(role),
+        fetchUnbatchedWeighings(tps3rId, fractionType, role)
+      ]);
       setBatches(list);
+      setUnbatched(pendingWeighings);
       if (list.length > 0 && !activeBatch) setActiveBatch(list[0]);
     }
   }
 
   useEffect(() => {
+    setSelectedWeighingIds([]);
     loadData();
-  }, [isOfflineSim]);
+  }, [isOfflineSim, tps3rId, fractionType]);
+
+  function toggleWeighingSelection(w) {
+    const exists = selectedWeighingIds.includes(w.id);
+    const nextIds = exists
+      ? selectedWeighingIds.filter((id) => id !== w.id)
+      : [...selectedWeighingIds, w.id];
+    setSelectedWeighingIds(nextIds);
+    const total = unbatched
+      .filter((item) => nextIds.includes(item.id))
+      .reduce((sum, item) => sum + Number(item.weight_kg), 0);
+    setGrossWeightKg(total > 0 ? String(Number(total.toFixed(2))) : '');
+  }
+
+  function selectAllUnbatched() {
+    const allIds = unbatched.map((w) => w.id);
+    setSelectedWeighingIds(allIds);
+    const total = unbatched.reduce((sum, item) => sum + Number(item.weight_kg), 0);
+    setGrossWeightKg(total > 0 ? String(Number(total.toFixed(2))) : '');
+  }
 
   async function handleCreateBatch(e) {
     e.preventDefault();
@@ -53,7 +79,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
     }
     const weight = Number(grossWeightKg);
     if (!Number.isFinite(weight) || weight <= 0) {
-      setFormMsg({ ok: false, text: 'Berat kotor harus lebih dari 0 kg.' });
+      setFormMsg({ ok: false, text: 'Pilih setoran warga atau isi berat kotor > 0 kg.' });
       return;
     }
     if ((grade === 'B' || grade === 'C') && !photoProofUrl) {
@@ -68,11 +94,13 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
           fraction_type: fractionType,
           gross_weight_kg: weight,
           grade,
-          photo_proof_url: photoProofUrl || null
+          photo_proof_url: photoProofUrl || null,
+          weighing_ids: selectedWeighingIds
         },
         role
       );
       setActiveBatch(res.batch);
+      setSelectedWeighingIds([]);
       setGrossWeightKg('');
       setGrade('A');
       setPhotoProofUrl('');
@@ -171,7 +199,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <QrCode size={18} className="text-teal-700" />
-          Buat Batch QR Baru
+          Buat Batch QR Baru (Dari Timbangan Warga)
         </h2>
 
         <form onSubmit={handleCreateBatch} className="space-y-3">
@@ -199,13 +227,62 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
             </select>
             <input
               type="number"
-              step="0.5"
-              min="0.5"
+              step="0.1"
+              min="0.1"
               value={grossWeightKg}
               onChange={(e) => setGrossWeightKg(e.target.value)}
-              placeholder="Berat (kg)"
+              placeholder="Berat Total (kg)"
               className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
             />
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-slate-800">
+                Setoran Warga Belum Masuk Batch ({unbatched.length})
+              </p>
+              {unbatched.length > 0 && (
+                <button
+                  type="button"
+                  onClick={selectAllUnbatched}
+                  className="text-xs font-bold text-teal-700 underline cursor-pointer"
+                >
+                  Pilih Semua
+                </button>
+              )}
+            </div>
+
+            {unbatched.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Belum ada timbangan baru untuk TPS3R & fraksi ini (bisa timbang & Sync dulu, atau isi berat manual).
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                {unbatched.map((w) => {
+                  const checked = selectedWeighingIds.includes(w.id);
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => toggleWeighingSelection(w)}
+                      className={`w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between cursor-pointer ${
+                        checked
+                          ? 'bg-teal-700 text-white border-teal-700'
+                          : 'bg-white text-slate-800 border-slate-300'
+                      }`}
+                    >
+                      <div>
+                        <p className="font-bold">{w.barcode_id} ({w.house_short_code}) • {w.head_name}</p>
+                        <p className={checked ? 'text-teal-100' : 'text-slate-500'}>
+                          Grade {w.grade}
+                        </p>
+                      </div>
+                      <span className="font-bold text-sm shrink-0">{w.weight_kg} kg</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-2">

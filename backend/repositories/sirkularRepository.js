@@ -39,6 +39,34 @@ export function createSirkularRepository(db, appendAuditLog) {
       return appendAuditLog(entry);
     },
 
+    getUnbatchedWeighings(tps3rId, fractionType) {
+      let sql = `
+        SELECT w.*, h.barcode_id, h.house_short_code, h.head_name, t.name AS tps3r_name
+        FROM weighing_transactions w
+        JOIN households h ON h.id = w.household_id
+        JOIN tps3r_units t ON t.id = w.tps3r_id
+        WHERE w.batch_id IS NULL
+      `;
+      const params = [];
+      if (tps3rId) {
+        sql += ' AND w.tps3r_id = ?';
+        params.push(Number(tps3rId));
+      }
+      if (fractionType) {
+        sql += ' AND w.fraction_type = ?';
+        params.push(fractionType);
+      }
+      sql += ' ORDER BY w.id DESC';
+      return db.prepare(sql).all(...params);
+    },
+
+    linkWeighingsToBatch(batchId, weighingIds = []) {
+      const stmt = db.prepare('UPDATE weighing_transactions SET batch_id = ? WHERE id = ? AND batch_id IS NULL');
+      for (const wid of weighingIds) {
+        stmt.run(batchId, Number(wid));
+      }
+    },
+
     getAllBatches() {
       return db
         .prepare(`

@@ -52,6 +52,17 @@ export async function fetchDashboardMov(role = 'DLH') {
   return res.json();
 }
 
+export async function fetchUnbatchedWeighings(tps3rId, fraction, role = 'OPERATOR') {
+  const params = new URLSearchParams();
+  if (tps3rId) params.set('tps3rId', tps3rId);
+  if (fraction) params.set('fraction', fraction);
+  const res = await fetch(`${getApiBase()}/weighings/unbatched?${params.toString()}`, {
+    headers: { 'x-user-role': role }
+  });
+  if (!res.ok) throw new Error('Gagal memuat timbangan warga');
+  return res.json();
+}
+
 export async function fetchBatches(role = 'OPERATOR') {
   const res = await fetch(`${getApiBase()}/batches`, {
     headers: { 'x-user-role': role }
