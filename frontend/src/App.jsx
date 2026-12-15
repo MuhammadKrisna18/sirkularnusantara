@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Wifi, WifiOff, RefreshCw, ShieldCheck, Database, QrCode } from 'lucide-react';
-import { offlineDb } from './db/offlineDb';
+import { offlineDb, seedLocalFallbackIfEmpty } from './db/offlineDb';
 import { fetchBootstrap, fetchDashboardMov, syncPendingWeighings } from './services/api';
 import OperatorWeighingView from './components/OperatorWeighingView';
 import BatchQrPanel from './components/BatchQrPanel';
@@ -41,13 +41,18 @@ export default function App() {
   useEffect(() => {
     async function init() {
       try {
+        await seedLocalFallbackIfEmpty();
         if (!isOfflineSim) {
           await fetchBootstrap(role);
           const movData = await fetchDashboardMov(role);
           setMov(movData);
+          setSyncVersion((v) => v + 1);
           setStatusMsg('Terhubung ke SQLite & cache IndexedDB siap untuk mode offline.');
+        } else {
+          setSyncVersion((v) => v + 1);
         }
       } catch {
+        setSyncVersion((v) => v + 1);
         setStatusMsg('Mode Luring: menggunakan data cache dari IndexedDB.');
       } finally {
         await refreshLocalCounts();
