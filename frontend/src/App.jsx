@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wifi, WifiOff, RefreshCw, Scale, QrCode, UserCircle2 } from 'lucide-react';
+import { Wifi, WifiOff, RefreshCw, Scale, QrCode, UserCircle2, Download } from 'lucide-react';
 import { offlineDb, seedLocalFallbackIfEmpty } from './db/offlineDb';
 import { fetchBootstrap, fetchDashboardMov, syncPendingWeighings } from './services/api';
 import OperatorWeighingView from './components/OperatorWeighingView';
@@ -7,6 +7,9 @@ import BatchQrPanel from './components/BatchQrPanel';
 import CollectorView from './components/CollectorView';
 import HouseholdLedgerView from './components/HouseholdLedgerView';
 import GovernanceDashboardView from './components/GovernanceDashboardView';
+
+const APP_VERSION = 'v1.0.0';
+const GITHUB_RELEASE_API = 'https://api.github.com/repos/MuhammadKrisna18/sirkularnusantara/releases/latest';
 
 const ROLES = [
   { id: 'OPERATOR', label: 'Operator TPS3R' },
@@ -23,6 +26,7 @@ export default function App() {
   const [pendingCount, setPendingCount] = useState(0);
   const [statusMsg, setStatusMsg] = useState('');
   const [syncVersion, setSyncVersion] = useState(0);
+  const [updateInfo, setUpdateInfo] = useState(null);
 
   async function refreshLocalCounts() {
     const p = await offlineDb.pendingWeighings.where('synced').equals(0).count();
@@ -51,6 +55,23 @@ export default function App() {
     }
     init();
   }, [isOfflineSim, role]);
+
+  useEffect(() => {
+    async function checkGithubUpdate() {
+      if (isOfflineSim || !navigator.onLine) return;
+      try {
+        const res = await fetch(GITHUB_RELEASE_API);
+        if (!res.ok) return;
+        const rel = await res.json();
+        const apkAsset = (rel.assets || []).find((a) => a.name.endsWith('.apk'));
+        if (rel.tag_name && rel.tag_name !== APP_VERSION && apkAsset?.browser_download_url) {
+          setUpdateInfo({ tag: rel.tag_name, url: apkAsset.browser_download_url });
+        }
+      } catch {
+      }
+    }
+    checkGithubUpdate();
+  }, [isOfflineSim]);
 
   async function handleSync() {
     if (isOfflineSim) {
@@ -116,6 +137,19 @@ export default function App() {
       </header>
 
       <main className={`max-w-xl w-full mx-auto p-3 flex-1 space-y-3 ${role === 'OPERATOR' ? 'pb-24' : 'pb-6'}`}>
+        {updateInfo && (
+          <a
+            href={updateInfo.url}
+            target="_blank"
+            rel="noreferrer"
+            className="bg-teal-50 border border-teal-300 rounded-lg px-3 py-2 text-xs font-bold text-teal-900 flex items-center justify-between gap-2"
+          >
+            <span className="flex items-center gap-1.5">
+              <Download size={15} /> Update APK Tersedia ({updateInfo.tag})
+            </span>
+            <span className="px-2 py-0.5 rounded bg-teal-700 text-white">Unduh</span>
+          </a>
+        )}
         {statusMsg && (
           <div className="bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-medium text-amber-900 flex items-center justify-between gap-2">
             <span>{statusMsg}</span>
