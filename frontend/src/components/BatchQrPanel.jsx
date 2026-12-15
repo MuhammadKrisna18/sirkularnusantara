@@ -96,239 +96,198 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <QrCode size={20} className="text-teal-700" />
-            Generate Batch QR-Code Kontainer (US-03)
-          </h2>
+    <div className="space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <ScanLine size={18} className="text-teal-700" />
+          Scan & Anti-Double Counting
+        </h2>
 
-          <form onSubmit={handleCreateBatch} className="space-y-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Unit TPS3R</label>
-              <select
-                value={tps3rId}
-                onChange={(e) => setTps3rId(e.target.value)}
-                className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm bg-white"
-              >
-                {tps3rList.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.code} — {u.name}
-                  </option>
-                ))}
-              </select>
+        {activeBatch && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div className="bg-white p-1.5 rounded-lg border border-slate-200 shrink-0">
+              <QRCodeSVG value={activeBatch.batch_qr_code} size={72} />
             </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Fraksi</label>
-                <select
-                  value={fractionType}
-                  onChange={(e) => setFractionType(e.target.value)}
-                  className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm bg-white"
-                >
-                  {FRACTIONS.map((f) => (
-                    <option key={f} value={f}>{f}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Berat Kotor (kg)</label>
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  value={grossWeightKg}
-                  onChange={(e) => setGrossWeightKg(e.target.value)}
-                  placeholder="Contoh: 80"
-                  className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Grade Kontaminasi</label>
-              <div className="grid grid-cols-3 gap-2">
-                {['A', 'B', 'C'].map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setGrade(g)}
-                    className={`btn-field rounded-lg text-xs font-bold border cursor-pointer ${
-                      grade === g ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300'
-                    }`}
-                  >
-                    Grade {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {(grade === 'B' || grade === 'C') && (
-              <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 space-y-2">
-                <p className="text-xs font-bold text-amber-900 flex items-center gap-1">
-                  <Camera size={15} /> Wajib Foto Bukti untuk Grade {grade}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPhotoProofUrl(DEMO_BATCH_PHOTO)}
-                  className="btn-field px-3 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Lampirkan Foto Contoh (Demo)
-                </button>
-                {photoProofUrl && (
-                  <img src={photoProofUrl} alt="Bukti Batch" className="h-20 rounded border border-amber-300" />
-                )}
-              </div>
-            )}
-
-            {formMsg && (
-              <div
-                className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                  formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
+            <div className="text-xs space-y-1 min-w-0">
+              <p className="font-bold text-sm text-slate-900 truncate">{activeBatch.batch_qr_code}</p>
+              <p className="text-slate-600">{activeBatch.tps3r_name} • {activeBatch.fraction_type}</p>
+              <p className="text-slate-600">Bersih: {activeBatch.net_weight_kg} kg (Grade {activeBatch.grade})</p>
+              <span
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${
+                  activeBatch.status === 'RECEIVED_LOCKED'
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-emerald-100 text-emerald-800'
                 }`}
               >
-                {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-                {formMsg.text}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer"
-            >
-              Generate Batch QR-Code
-            </button>
-          </form>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <ScanLine size={20} className="text-teal-700" />
-            Scan & Anti-Double Counting (US-04)
-          </h2>
-
-          {activeBatch && (
-            <div className="flex items-center gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <div className="bg-white p-2 rounded-lg border border-slate-200">
-                <QRCodeSVG value={activeBatch.batch_qr_code} size={84} />
-              </div>
-              <div className="text-xs space-y-1">
-                <p className="font-bold text-sm text-slate-900">{activeBatch.batch_qr_code}</p>
-                <p className="text-slate-600">{activeBatch.tps3r_name} • {activeBatch.fraction_type}</p>
-                <p className="text-slate-600">
-                  Kotor: {activeBatch.gross_weight_kg} kg • Bersih: {activeBatch.net_weight_kg} kg (Grade {activeBatch.grade})
-                </p>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${
-                    activeBatch.status === 'RECEIVED_LOCKED'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-emerald-100 text-emerald-800'
-                  }`}
-                >
-                  {activeBatch.status === 'RECEIVED_LOCKED' && <Lock size={12} />}
-                  {activeBatch.status}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <label className="block text-xs font-semibold text-slate-700">Simulasi Scan Kode Batch QR</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={scanCode}
-                onChange={(e) => setScanCode(e.target.value)}
-                placeholder="Contoh: SN-QR-2026-001"
-                className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-sm font-mono"
-              />
-              <button
-                type="button"
-                onClick={() => handleScan()}
-                className="btn-field px-4 rounded-lg bg-slate-900 text-white text-sm font-bold cursor-pointer"
-              >
-                Scan & Kunci
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setScanCode('SN-QR-2026-001');
-                  handleScan('SN-QR-2026-001');
-                }}
-                className="px-2.5 py-1 rounded bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold cursor-pointer"
-              >
-                Uji Scan QR Terkunci (SN-QR-2026-001)
-              </button>
+                {activeBatch.status === 'RECEIVED_LOCKED' && <Lock size={11} />}
+                {activeBatch.status}
+              </span>
             </div>
           </div>
+        )}
 
-          {scanResult && (
-            <div
-              className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
-                scanResult.ok
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                  : 'bg-rose-50 text-rose-800 border border-rose-300'
-              }`}
-            >
-              {scanResult.ok ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
-              {scanResult.message}
-            </div>
-          )}
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={scanCode}
+            onChange={(e) => setScanCode(e.target.value)}
+            placeholder="SN-QR-2026-001"
+            className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-xs font-mono"
+          />
+          <button
+            type="button"
+            onClick={() => handleScan()}
+            className="btn-field px-4 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0"
+          >
+            Scan & Kunci
+          </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setScanCode('SN-QR-2026-001');
+            handleScan('SN-QR-2026-001');
+          }}
+          className="w-full py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer"
+        >
+          Uji Scan QR Terkunci (SN-QR-2026-001)
+        </button>
+
+        {scanResult && (
+          <div
+            className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
+              scanResult.ok
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                : 'bg-rose-50 text-rose-800 border border-rose-300'
+            }`}
+          >
+            {scanResult.ok ? <CheckCircle2 size={16} className="shrink-0" /> : <AlertTriangle size={16} className="shrink-0" />}
+            <span>{scanResult.message}</span>
+          </div>
+        )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-        <h3 className="text-sm font-bold text-slate-900 mb-2">Daftar Batch QR Terdaftar ({batches.length})</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="p-2">Kode QR</th>
-                <th className="p-2">TPS3R</th>
-                <th className="p-2">Fraksi</th>
-                <th className="p-2">Berat Bersih</th>
-                <th className="p-2">Grade</th>
-                <th className="p-2">Status</th>
-                <th className="p-2">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {batches.map((b) => (
-                <tr key={b.id}>
-                  <td className="p-2 font-mono font-bold">{b.batch_qr_code}</td>
-                  <td className="p-2">{b.tps3r_name}</td>
-                  <td className="p-2">{b.fraction_type}</td>
-                  <td className="p-2">{b.net_weight_kg} kg</td>
-                  <td className="p-2">Grade {b.grade}</td>
-                  <td className="p-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full font-bold ${
-                        b.status === 'RECEIVED_LOCKED' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'
-                      }`}
-                    >
-                      {b.status}
-                    </span>
-                  </td>
-                  <td className="p-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveBatch(b);
-                        setScanCode(b.batch_qr_code);
-                      }}
-                      className="text-teal-700 font-semibold underline cursor-pointer"
-                    >
-                      Pilih QR
-                    </button>
-                  </td>
-                </tr>
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <QrCode size={18} className="text-teal-700" />
+          Buat Batch QR Baru
+        </h2>
+
+        <form onSubmit={handleCreateBatch} className="space-y-3">
+          <select
+            value={tps3rId}
+            onChange={(e) => setTps3rId(e.target.value)}
+            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
+          >
+            {tps3rList.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.code} — {u.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={fractionType}
+              onChange={(e) => setFractionType(e.target.value)}
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
+            >
+              {FRACTIONS.map((f) => (
+                <option key={f} value={f}>{f}</option>
               ))}
-            </tbody>
-          </table>
+            </select>
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              value={grossWeightKg}
+              onChange={(e) => setGrossWeightKg(e.target.value)}
+              placeholder="Berat (kg)"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {['A', 'B', 'C'].map((g) => (
+              <button
+                key={g}
+                type="button"
+                onClick={() => setGrade(g)}
+                className={`btn-field rounded-lg text-xs font-bold border cursor-pointer ${
+                  grade === g ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300'
+                }`}
+              >
+                Grade {g}
+              </button>
+            ))}
+          </div>
+
+          {(grade === 'B' || grade === 'C') && (
+            <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 space-y-2">
+              <p className="text-xs font-bold text-amber-900 flex items-center gap-1">
+                <Camera size={14} /> Wajib Foto Bukti (Grade {grade})
+              </p>
+              <button
+                type="button"
+                onClick={() => setPhotoProofUrl(DEMO_BATCH_PHOTO)}
+                className="btn-field w-full px-3 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
+              >
+                Lampirkan Foto Contoh (Demo)
+              </button>
+              {photoProofUrl && (
+                <img src={photoProofUrl} alt="Bukti Batch" className="h-20 rounded border border-amber-300" />
+              )}
+            </div>
+          )}
+
+          {formMsg && (
+            <div
+              className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
+              }`}
+            >
+              {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+              {formMsg.text}
+            </div>
+          )}
+
+          <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
+            Generate Batch QR-Code
+          </button>
+        </form>
+      </div>
+
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+        <h3 className="text-sm font-bold text-slate-900">Daftar Batch QR ({batches.length})</h3>
+        <div className="space-y-2">
+          {batches.map((b) => (
+            <div key={b.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <p className="font-mono font-bold text-slate-900">{b.batch_qr_code}</p>
+                <p className="text-slate-600">{b.tps3r_name} • {b.fraction_type} • {b.net_weight_kg} kg (Grade {b.grade})</p>
+              </div>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <span
+                  className={`px-2 py-0.5 rounded-full font-bold ${
+                    b.status === 'RECEIVED_LOCKED' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'
+                  }`}
+                >
+                  {b.status}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveBatch(b);
+                    setScanCode(b.batch_qr_code);
+                  }}
+                  className="text-teal-700 font-bold underline cursor-pointer"
+                >
+                  Pilih QR
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -32,43 +32,35 @@ export default function HouseholdLedgerView({ role, isOfflineSim }) {
   }, [selectedId, isOfflineSim, role]);
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Wallet size={20} className="text-teal-700" />
-            Buku Tabungan Sampah Warga / RT (US-07)
-          </h2>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-            Perlindungan Pihak Lemah • Bukti Foto Potongan
-          </span>
-        </div>
+    <div className="space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <Wallet size={18} className="text-teal-700" />
+          Buku Tabungan Sampah Warga
+        </h2>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Pilih Kartu Keluarga (KK)</label>
-          <select
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm bg-white font-semibold"
-          >
-            {households.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.barcode_id} ({h.house_short_code}) — {h.head_name} ({h.rt_rw})
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          value={selectedId}
+          onChange={(e) => setSelectedId(e.target.value)}
+          className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-bold"
+        >
+          {households.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.barcode_id} ({h.house_short_code}) — {h.head_name}
+            </option>
+          ))}
+        </select>
 
         {ledger && (
-          <div className="bg-teal-800 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-teal-800 text-white rounded-xl p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs text-teal-100">{ledger.household.barcode_id} • {ledger.household.tps3r_name}</p>
-              <p className="text-lg font-bold">{ledger.household.head_name}</p>
-              <p className="text-xs text-teal-100">{ledger.household.rt_rw}</p>
+              <p className="text-xs text-teal-100">{ledger.household.barcode_id} • {ledger.household.rt_rw}</p>
+              <p className="text-base font-bold">{ledger.household.head_name}</p>
+              <p className="text-xs text-teal-100">{ledger.household.tps3r_name}</p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-teal-100">Total Saldo Tabungan Poin</p>
-              <p className="text-2xl font-extrabold">
+            <div className="text-right shrink-0">
+              <p className="text-xs text-teal-100">Saldo Poin</p>
+              <p className="text-xl font-extrabold">
                 Rp {Number(ledger.household.points_balance).toLocaleString('id-ID')}
               </p>
             </div>
@@ -77,62 +69,47 @@ export default function HouseholdLedgerView({ role, isOfflineSim }) {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
-        <h3 className="text-sm font-bold text-slate-900">Riwayat Setoran & Transparansi Mutu</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="p-2">TPS3R</th>
-                <th className="p-2">Fraksi</th>
-                <th className="p-2">Berat</th>
-                <th className="p-2">Grade</th>
-                <th className="p-2">Poin Diterima</th>
-                <th className="p-2">Bukti Foto</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {(ledger?.transactions || []).map((tx) => (
-                <tr key={tx.id}>
-                  <td className="p-2">{tx.tps3r_name}</td>
-                  <td className="p-2 font-semibold">{tx.fraction_type}</td>
-                  <td className="p-2">{tx.weight_kg} kg</td>
-                  <td className="p-2">
-                    <span
-                      className={`px-2 py-0.5 rounded-full font-bold ${
-                        tx.grade === 'A' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      Grade {tx.grade}
-                    </span>
-                  </td>
-                  <td className="p-2 font-bold text-teal-800">
-                    Rp {Number(tx.points_earned).toLocaleString('id-ID')}
-                  </td>
-                  <td className="p-2">
-                    {tx.photo_url ? (
-                      <button
-                        type="button"
-                        onClick={() => setPreviewPhoto(tx.photo_url)}
-                        className="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Camera size={14} /> Lihat Foto
-                      </button>
-                    ) : (
-                      <span className="text-slate-400">Grade A (Bersih)</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <h3 className="text-sm font-bold text-slate-900">Riwayat Setoran ({(ledger?.transactions || []).length})</h3>
+        <div className="space-y-2">
+          {(ledger?.transactions || []).map((tx) => (
+            <div key={tx.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
+              <div className="space-y-0.5">
+                <p className="font-bold text-slate-900">{tx.fraction_type} • {tx.weight_kg} kg</p>
+                <p className="text-slate-600">{tx.tps3r_name}</p>
+                <span
+                  className={`inline-block px-2 py-0.5 rounded-full font-bold ${
+                    tx.grade === 'A' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  Grade {tx.grade}
+                </span>
+              </div>
+              <div className="text-right space-y-1.5 shrink-0">
+                <p className="font-bold text-sm text-teal-800">
+                  +Rp {Number(tx.points_earned).toLocaleString('id-ID')}
+                </p>
+                {tx.photo_url ? (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPhoto(tx.photo_url)}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Camera size={13} /> Lihat Foto
+                  </button>
+                ) : (
+                  <p className="text-slate-400">Bersih</p>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       {previewPhoto && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-4 max-w-md w-full space-y-3">
+          <div className="bg-white rounded-xl p-4 max-w-sm w-full space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-sm text-slate-900">Bukti Foto Pemotongan Kontaminasi</h4>
+              <h4 className="font-bold text-sm text-slate-900">Bukti Foto Kontaminasi</h4>
               <button type="button" onClick={() => setPreviewPhoto('')} className="p-1 cursor-pointer">
                 <X size={18} />
               </button>

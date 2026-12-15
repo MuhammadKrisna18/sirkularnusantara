@@ -57,116 +57,87 @@ export default function MassBalancePanel({ role, isOfflineSim }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <BarChart3 size={20} className="text-teal-700" />
-            Neraca Massa Real-Time per TPS3R (US-05)
-          </h2>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-            Target Akurasi &gt;= 95% (Varians &lt;= 5%)
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="p-2">Unit TPS3R</th>
-                <th className="p-2">Input Warga (kg)</th>
-                <th className="p-2">Output Terpilah (kg)</th>
-                <th className="p-2">Residu TPA (kg)</th>
-                <th className="p-2">Status Neraca</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {massRows.map((r) => {
-                const totalOut = Number(r.sorted_output_kg) + Number(r.residue_kg);
-                return (
-                  <tr key={r.tps3r_id}>
-                    <td className="p-2 font-bold">
-                      {r.code} — {r.name} {r.is_pilot ? '(Pilot)' : ''}
-                    </td>
-                    <td className="p-2">{r.input_kg} kg</td>
-                    <td className="p-2">{r.sorted_output_kg} kg</td>
-                    <td className="p-2">{r.residue_kg} kg</td>
-                    <td className="p-2">
-                      <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold">
-                        Total Keluar: {totalOut} kg
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+    <div className="space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <BarChart3 size={18} className="text-teal-700" />
+          Neraca Massa per TPS3R
+        </h2>
+        <div className="space-y-2">
+          {massRows.map((r) => {
+            const totalOut = Number(r.sorted_output_kg) + Number(r.residue_kg);
+            return (
+              <div key={r.tps3r_id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-900">
+                    {r.code} — {r.name} {r.is_pilot ? '(Pilot)' : ''}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold">
+                    Keluar: {totalOut} kg
+                  </span>
+                </div>
+                <p className="text-slate-600">
+                  Input Warga: <b>{r.input_kg} kg</b> • Terpilah: <b>{r.sorted_output_kg} kg</b> • Residu: <b>{r.residue_kg} kg</b>
+                </p>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4">
-        <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <Truck size={20} className="text-teal-700" />
-          Rekonsiliasi Residu TPS3R vs Jembatan Timbang TPA
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <Truck size={18} className="text-teal-700" />
+          Rekonsiliasi Residu TPS3R vs TPA
         </h2>
 
         {role !== 'DLH' && (
-          <form onSubmit={handleAddDisposal} className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">TPS3R</label>
-              <select
-                value={tps3rId}
-                onChange={(e) => setTps3rId(e.target.value)}
-                className="btn-field w-full rounded-lg border border-slate-300 px-2 text-xs bg-white"
-              >
-                {tps3rList.map((u) => (
-                  <option key={u.id} value={u.id}>{u.code} - {u.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Residu TPS3R (kg)</label>
+          <form onSubmit={handleAddDisposal} className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <select
+              value={tps3rId}
+              onChange={(e) => setTps3rId(e.target.value)}
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
+            >
+              {tps3rList.map((u) => (
+                <option key={u.id} value={u.id}>{u.code} - {u.name}</option>
+              ))}
+            </select>
+            <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"
                 min="1"
                 value={tps3rResidueKg}
                 onChange={(e) => setTps3rResidueKg(e.target.value)}
-                placeholder="1000"
-                className="btn-field w-full rounded-lg border border-slate-300 px-2 text-xs font-bold"
+                placeholder="Residu TPS3R (kg)"
+                className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Timbang TPA (kg)</label>
               <input
                 type="number"
                 min="1"
                 value={tpaWeighbridgeKg}
                 onChange={(e) => setTpaWeighbridgeKg(e.target.value)}
-                placeholder="1050"
-                className="btn-field w-full rounded-lg border border-slate-300 px-2 text-xs font-bold"
+                placeholder="Timbang TPA (kg)"
+                className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Plat Truk</label>
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={truckPlate}
                 onChange={(e) => setTruckPlate(e.target.value)}
-                className="btn-field w-full rounded-lg border border-slate-300 px-2 text-xs font-mono"
+                placeholder="Plat Truk"
+                className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-xs font-mono"
               />
+              <button type="submit" className="btn-field px-4 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer">
+                Catat & Cek
+              </button>
             </div>
-            <button
-              type="submit"
-              className="btn-field rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer px-3"
-            >
-              Catat & Cek
-            </button>
           </form>
         )}
 
         {formMsg && (
           <div
-            className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
+            className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
               formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
             }`}
           >
@@ -175,40 +146,30 @@ export default function MassBalancePanel({ role, isOfflineSim }) {
           </div>
         )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="p-2">TPS3R</th>
-                <th className="p-2">Plat Truk</th>
-                <th className="p-2">Catatan TPS3R</th>
-                <th className="p-2">Jembatan Timbang TPA</th>
-                <th className="p-2">Selisih</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {disposals.map((d) => {
-                const isAlert = Number(d.variance_pct) > 3;
-                return (
-                  <tr key={d.id} className={isAlert ? 'bg-rose-50/70' : ''}>
-                    <td className="p-2 font-semibold">{d.tps3r_name}</td>
-                    <td className="p-2 font-mono">{d.truck_plate}</td>
-                    <td className="p-2">{d.tps3r_residue_kg} kg</td>
-                    <td className="p-2">{d.tpa_weighbridge_kg} kg</td>
-                    <td className="p-2">
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-bold ${
-                          isAlert ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {d.variance_pct}% {isAlert ? '(PERINGATAN > 3%)' : '(Normal)'}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="space-y-2">
+          {disposals.map((d) => {
+            const isAlert = Number(d.variance_pct) > 3;
+            return (
+              <div
+                key={d.id}
+                className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                  isAlert ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div>
+                  <p className="font-bold text-slate-900">{d.tps3r_name} ({d.truck_plate})</p>
+                  <p className="text-slate-600">TPS3R: {d.tps3r_residue_kg} kg • TPA: {d.tpa_weighbridge_kg} kg</p>
+                </div>
+                <span
+                  className={`px-2 py-1 rounded-full font-bold shrink-0 ${
+                    isAlert ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {d.variance_pct}% {isAlert ? '(>3%)' : '(OK)'}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
