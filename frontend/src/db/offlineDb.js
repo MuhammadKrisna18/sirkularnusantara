@@ -15,6 +15,8 @@ offlineDb.version(1).stores({
   auditLogs: '++id, actor_role, action'
 });
 
+const SEED_VERSION = 'sn_seed_3hh_v1';
+
 const SAMPLE_PHOTO_PROOF =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
@@ -24,7 +26,7 @@ const SAMPLE_PHOTO_PROOF =
       '<text x="32" y="54" font-family="sans-serif" font-size="16" font-weight="bold" fill="#92400e">BUKTI FOTO TIMBANGAN</text>' +
       '<text x="32" y="84" font-family="sans-serif" font-size="13" fill="#334155">Grade B (Kontaminasi 8% - Sisa Makanan)</text>' +
       '<text x="32" y="112" font-family="sans-serif" font-size="12" fill="#475569">Lokasi: TPS3R Sukamaju (Pilot 1)</text>' +
-      '<text x="32" y="140" font-family="sans-serif" font-size="12" fill="#475569">Nota #SN-2026-001 | Terverifikasi</text>' +
+      '<text x="32" y="140" font-family="sans-serif" font-size="12" fill="#475569">Nota #SN-2026-002 | Terverifikasi</text>' +
     '</svg>'
   );
 
@@ -44,16 +46,9 @@ const SEED_TPS3R = [
 ];
 
 const SEED_HOUSEHOLDS = [
-  { id: 1, tps3r_id: 1, barcode_id: 'KK-001', house_short_code: '101', rt_rw: 'RT 01 / RW 02', head_name: 'Bapak Slamet Riyadi', is_active: 1, points_balance: 48500 },
-  { id: 2, tps3r_id: 1, barcode_id: 'KK-002', house_short_code: '102', rt_rw: 'RT 01 / RW 02', head_name: 'Ibu Siti Aminah', is_active: 1, points_balance: 62400 },
-  { id: 3, tps3r_id: 1, barcode_id: 'KK-003', house_short_code: '103', rt_rw: 'RT 02 / RW 02', head_name: 'Bapak Hendro Susilo', is_active: 1, points_balance: 21000 },
-  { id: 4, tps3r_id: 1, barcode_id: 'KK-004', house_short_code: '104', rt_rw: 'RT 02 / RW 02', head_name: 'Ibu Rina Kartika', is_active: 1, points_balance: 35800 },
-  { id: 5, tps3r_id: 2, barcode_id: 'KK-005', house_short_code: '201', rt_rw: 'RT 03 / RW 01', head_name: 'Bapak Agus Santoso', is_active: 1, points_balance: 54000 },
-  { id: 6, tps3r_id: 2, barcode_id: 'KK-006', house_short_code: '202', rt_rw: 'RT 03 / RW 01', head_name: 'Ibu Dewi Lestari', is_active: 1, points_balance: 41200 },
-  { id: 7, tps3r_id: 2, barcode_id: 'KK-007', house_short_code: '203', rt_rw: 'RT 04 / RW 01', head_name: 'Bapak Wahyu Pratama', is_active: 0, points_balance: 0 },
-  { id: 8, tps3r_id: 3, barcode_id: 'KK-008', house_short_code: '301', rt_rw: 'RT 01 / RW 05', head_name: 'Ibu Sri Rahayu', is_active: 1, points_balance: 73500 },
-  { id: 9, tps3r_id: 3, barcode_id: 'KK-009', house_short_code: '302', rt_rw: 'RT 01 / RW 05', head_name: 'Bapak Bambang Wijaya', is_active: 1, points_balance: 29000 },
-  { id: 10, tps3r_id: 3, barcode_id: 'KK-010', house_short_code: '303', rt_rw: 'RT 02 / RW 05', head_name: 'Ibu Yulianti', is_active: 1, points_balance: 51200 }
+  { id: 1, tps3r_id: 1, barcode_id: 'KK-001', house_short_code: '101', rt_rw: 'RT 01 / RW 02', head_name: 'Bapak Slamet Riyadi', is_active: 1, points_balance: 36250 },
+  { id: 2, tps3r_id: 1, barcode_id: 'KK-002', house_short_code: '102', rt_rw: 'RT 01 / RW 02', head_name: 'Ibu Siti Aminah', is_active: 1, points_balance: 23400 },
+  { id: 3, tps3r_id: 2, barcode_id: 'KK-003', house_short_code: '201', rt_rw: 'RT 03 / RW 01', head_name: 'Bapak Agus Santoso', is_active: 1, points_balance: 54000 }
 ];
 
 const SEED_COLLECTORS = [
@@ -71,21 +66,18 @@ const SEED_PRICES = [
 ];
 
 const SEED_BATCHES = [
-  { id: 1, batch_qr_code: 'SN-QR-2026-001', tps3r_id: 1, fraction_type: 'PLASTIK', gross_weight_kg: 120, net_weight_kg: 114, grade: 'A', contamination_pct: 4, photo_proof_url: null, status: 'RECEIVED_LOCKED', created_at: '2026-12-14 08:00:00' },
-  { id: 2, batch_qr_code: 'SN-QR-2026-002', tps3r_id: 1, fraction_type: 'KERTAS', gross_weight_kg: 85, net_weight_kg: 76.5, grade: 'B', contamination_pct: 10, photo_proof_url: SAMPLE_PHOTO_PROOF, status: 'WEIGHED', created_at: '2026-12-14 09:00:00' },
-  { id: 3, batch_qr_code: 'SN-QR-2026-003', tps3r_id: 2, fraction_type: 'LOGAM', gross_weight_kg: 45, net_weight_kg: 44, grade: 'A', contamination_pct: 2, photo_proof_url: null, status: 'DISPATCHED', created_at: '2026-12-14 10:00:00' },
-  { id: 4, batch_qr_code: 'SN-QR-2026-004', tps3r_id: 3, fraction_type: 'ORGANIK', gross_weight_kg: 210, net_weight_kg: 189, grade: 'B', contamination_pct: 10, photo_proof_url: SAMPLE_PHOTO_PROOF, status: 'CREATED', created_at: '2026-12-14 11:00:00' }
+  { id: 1, batch_qr_code: 'SN-QR-2026-001', tps3r_id: 1, fraction_type: 'PLASTIK', gross_weight_kg: 12.5, net_weight_kg: 12.5, grade: 'A', contamination_pct: 3, photo_proof_url: null, status: 'RECEIVED_LOCKED', created_at: '2026-12-15 08:00:00' },
+  { id: 2, batch_qr_code: 'SN-QR-2026-002', tps3r_id: 1, fraction_type: 'KERTAS', gross_weight_kg: 15.0, net_weight_kg: 12.0, grade: 'B', contamination_pct: 10, photo_proof_url: SAMPLE_PHOTO_PROOF, status: 'WEIGHED', created_at: '2026-12-15 09:00:00' }
 ];
 
 const SEED_WEIGHINGS = [
   { id: 1, offline_uuid: 'seed-uuid-001', household_id: 1, tps3r_id: 1, batch_id: 1, fraction_type: 'PLASTIK', weight_kg: 12.5, grade: 'A', is_sorted_binary: 1, points_earned: 36250, photo_url: null },
   { id: 2, offline_uuid: 'seed-uuid-002', household_id: 2, tps3r_id: 1, batch_id: 2, fraction_type: 'KERTAS', weight_kg: 15.0, grade: 'B', is_sorted_binary: 1, points_earned: 23400, photo_url: SAMPLE_PHOTO_PROOF },
-  { id: 3, offline_uuid: 'seed-uuid-003', household_id: 5, tps3r_id: 2, batch_id: 3, fraction_type: 'LOGAM', weight_kg: 9.0, grade: 'A', is_sorted_binary: 1, points_earned: 54000, photo_url: null },
-  { id: 4, offline_uuid: 'seed-uuid-004', household_id: 8, tps3r_id: 3, batch_id: 4, fraction_type: 'ORGANIK', weight_kg: 22.0, grade: 'B', is_sorted_binary: 1, points_earned: 9680, photo_url: SAMPLE_PHOTO_PROOF }
+  { id: 3, offline_uuid: 'seed-uuid-003', household_id: 3, tps3r_id: 2, batch_id: null, fraction_type: 'LOGAM', weight_kg: 9.0, grade: 'A', is_sorted_binary: 1, points_earned: 54000, photo_url: null }
 ];
 
 const SEED_COLLECTOR_TX = [
-  { id: 1, collector_id: 1, batch_id: 1, private_price_per_kg: 3250, total_value_private: 370500, notes: 'Harga beli privat Lapak Berkah Jaya' }
+  { id: 1, collector_id: 1, batch_id: 1, private_price_per_kg: 3250, total_value_private: 40625, notes: 'Sudah dibeli Lapak Berkah Jaya (QR terkunci)' }
 ];
 
 const SEED_DISPOSALS = [
@@ -129,8 +121,10 @@ export async function appendLocalAuditLog({ actorRole, actorId, action, entityNa
 }
 
 export async function seedLocalFallbackIfEmpty() {
-  const count = await offlineDb.tps3rUnits.count();
-  if (count > 0) return;
+  const alreadySeededVersion = typeof localStorage !== 'undefined' && localStorage.getItem(SEED_VERSION) === '1';
+  const count = await offlineDb.households.count();
+  if (alreadySeededVersion && count > 0) return;
+
   await offlineDb.transaction(
     'rw',
     [
@@ -138,6 +132,7 @@ export async function seedLocalFallbackIfEmpty() {
       offlineDb.households,
       offlineDb.collectors,
       offlineDb.priceIndices,
+      offlineDb.pendingWeighings,
       offlineDb.wasteBatches,
       offlineDb.weighingTransactions,
       offlineDb.collectorTransactions,
@@ -145,6 +140,17 @@ export async function seedLocalFallbackIfEmpty() {
       offlineDb.auditLogs
     ],
     async () => {
+      await offlineDb.tps3rUnits.clear();
+      await offlineDb.households.clear();
+      await offlineDb.collectors.clear();
+      await offlineDb.priceIndices.clear();
+      await offlineDb.pendingWeighings.clear();
+      await offlineDb.wasteBatches.clear();
+      await offlineDb.weighingTransactions.clear();
+      await offlineDb.collectorTransactions.clear();
+      await offlineDb.disposalRecords.clear();
+      await offlineDb.auditLogs.clear();
+
       await offlineDb.tps3rUnits.bulkPut(SEED_TPS3R);
       await offlineDb.households.bulkPut(SEED_HOUSEHOLDS);
       await offlineDb.collectors.bulkPut(SEED_COLLECTORS);
@@ -155,13 +161,14 @@ export async function seedLocalFallbackIfEmpty() {
       await offlineDb.disposalRecords.bulkPut(SEED_DISPOSALS);
     }
   );
+
   await appendLocalAuditLog({
     actorRole: 'KOPERASI',
     actorId: 'KOP-ADMIN',
     action: 'SEED_INITIAL_DATA',
     entityName: 'system',
     entityId: '0',
-    payload: { tps3rCount: 12, pilotCount: 3, householdsCount: 10 }
+    payload: { tps3rCount: 12, pilotCount: 3, householdsCount: 3 }
   });
   await appendLocalAuditLog({
     actorRole: 'PENGEPUL',
@@ -171,6 +178,10 @@ export async function seedLocalFallbackIfEmpty() {
     entityId: 'SN-QR-2026-001',
     payload: { status: 'RECEIVED_LOCKED' }
   });
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(SEED_VERSION, '1');
+  }
 }
 
 export async function cacheBootstrapData(data) {

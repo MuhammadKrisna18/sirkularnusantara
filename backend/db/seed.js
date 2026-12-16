@@ -10,7 +10,7 @@ const SAMPLE_PHOTO_PROOF =
       '<text x="32" y="54" font-family="sans-serif" font-size="16" font-weight="bold" fill="#92400e">BUKTI FOTO TIMBANGAN</text>' +
       '<text x="32" y="84" font-family="sans-serif" font-size="13" fill="#334155">Grade B (Kontaminasi 8% - Sisa Makanan)</text>' +
       '<text x="32" y="112" font-family="sans-serif" font-size="12" fill="#475569">Lokasi: TPS3R Sukamaju (Pilot 1)</text>' +
-      '<text x="32" y="140" font-family="sans-serif" font-size="12" fill="#475569">Nota #SN-2026-001 | Terverifikasi</text>' +
+      '<text x="32" y="140" font-family="sans-serif" font-size="12" fill="#475569">Nota #SN-2026-002 | Terverifikasi</text>' +
     '</svg>'
   );
 
@@ -57,16 +57,9 @@ export function seedDatabase({ force = false } = {}) {
   for (const row of tps3rList) insertTps.run(...row);
 
   const households = [
-    [1, 'KK-001', '101', 'RT 01 / RW 02', 'Bapak Slamet Riyadi', 1, 48500],
-    [1, 'KK-002', '102', 'RT 01 / RW 02', 'Ibu Siti Aminah', 1, 62400],
-    [1, 'KK-003', '103', 'RT 02 / RW 02', 'Bapak Hendro Susilo', 1, 21000],
-    [1, 'KK-004', '104', 'RT 02 / RW 02', 'Ibu Rina Kartika', 1, 35800],
-    [2, 'KK-005', '201', 'RT 03 / RW 01', 'Bapak Agus Santoso', 1, 54000],
-    [2, 'KK-006', '202', 'RT 03 / RW 01', 'Ibu Dewi Lestari', 1, 41200],
-    [2, 'KK-007', '203', 'RT 04 / RW 01', 'Bapak Wahyu Pratama', 0, 0],
-    [3, 'KK-008', '301', 'RT 01 / RW 05', 'Ibu Sri Rahayu', 1, 73500],
-    [3, 'KK-009', '302', 'RT 01 / RW 05', 'Bapak Bambang Wijaya', 1, 29000],
-    [3, 'KK-010', '303', 'RT 02 / RW 05', 'Ibu Yulianti', 1, 51200]
+    [1, 'KK-001', '101', 'RT 01 / RW 02', 'Bapak Slamet Riyadi', 1, 36250],
+    [1, 'KK-002', '102', 'RT 01 / RW 02', 'Ibu Siti Aminah', 1, 23400],
+    [2, 'KK-003', '201', 'RT 03 / RW 01', 'Bapak Agus Santoso', 1, 54000]
   ];
   const insertHh = db.prepare(`
     INSERT INTO households (tps3r_id, barcode_id, house_short_code, rt_rw, head_name, is_active, points_balance)
@@ -96,10 +89,8 @@ export function seedDatabase({ force = false } = {}) {
   for (const p of prices) insertPrice.run(...p);
 
   const batches = [
-    ['SN-QR-2026-001', 1, 'PLASTIK', 120.0, 114.0, 'A', 4.0, null, 'RECEIVED_LOCKED'],
-    ['SN-QR-2026-002', 1, 'KERTAS', 85.0, 76.5, 'B', 10.0, SAMPLE_PHOTO_PROOF, 'WEIGHED'],
-    ['SN-QR-2026-003', 2, 'LOGAM', 45.0, 44.0, 'A', 2.0, null, 'DISPATCHED'],
-    ['SN-QR-2026-004', 3, 'ORGANIK', 210.0, 189.0, 'B', 10.0, SAMPLE_PHOTO_PROOF, 'CREATED']
+    ['SN-QR-2026-001', 1, 'PLASTIK', 12.5, 12.5, 'A', 3.0, null, 'RECEIVED_LOCKED'],
+    ['SN-QR-2026-002', 1, 'KERTAS', 15.0, 12.0, 'B', 10.0, SAMPLE_PHOTO_PROOF, 'WEIGHED']
   ];
   const insertBatch = db.prepare(`
     INSERT INTO waste_batches (batch_qr_code, tps3r_id, fraction_type, gross_weight_kg, net_weight_kg, grade, contamination_pct, photo_proof_url, status)
@@ -110,8 +101,7 @@ export function seedDatabase({ force = false } = {}) {
   const weighings = [
     ['seed-uuid-001', 1, 1, 1, 'PLASTIK', 12.5, 'A', 1, 36250, null],
     ['seed-uuid-002', 2, 1, 2, 'KERTAS', 15.0, 'B', 1, 23400, SAMPLE_PHOTO_PROOF],
-    ['seed-uuid-003', 5, 2, 3, 'LOGAM', 9.0, 'A', 1, 54000, null],
-    ['seed-uuid-004', 8, 3, 4, 'ORGANIK', 22.0, 'B', 1, 9680, SAMPLE_PHOTO_PROOF]
+    ['seed-uuid-003', 3, 2, null, 'LOGAM', 9.0, 'A', 1, 54000, null]
   ];
   const insertWeighing = db.prepare(`
     INSERT INTO weighing_transactions (offline_uuid, household_id, tps3r_id, batch_id, fraction_type, weight_kg, grade, is_sorted_binary, points_earned, photo_url)
@@ -122,7 +112,7 @@ export function seedDatabase({ force = false } = {}) {
   db.prepare(`
     INSERT INTO collector_transactions (collector_id, batch_id, private_price_per_kg, total_value_private, notes)
     VALUES (?, ?, ?, ?, ?)
-  `).run(1, 1, 3250, 370500, 'Harga beli privat Lapak Berkah Jaya (tidak dipublikasikan ke kompetitor)');
+  `).run(1, 1, 3250, 40625, 'Sudah dibeli Lapak Berkah Jaya (QR terkunci)');
 
   const disposals = [
     [1, 1850, 1880, 1.62, 'K 8124 AB'],
@@ -141,7 +131,7 @@ export function seedDatabase({ force = false } = {}) {
     action: 'SEED_INITIAL_DATA',
     entityName: 'system',
     entityId: '0',
-    payload: { tps3rCount: 12, pilotCount: 3, householdsCount: 10 }
+    payload: { tps3rCount: 12, pilotCount: 3, householdsCount: 3 }
   });
   appendAuditLog({
     actorRole: 'PENGEPUL',
@@ -149,7 +139,7 @@ export function seedDatabase({ force = false } = {}) {
     action: 'LOCK_BATCH_QR',
     entityName: 'waste_batches',
     entityId: 'SN-QR-2026-001',
-    payload: { status: 'RECEIVED_LOCKED', note: 'Serah terima terverifikasi' }
+    payload: { status: 'RECEIVED_LOCKED' }
   });
 
   return { seeded: true, message: 'Seed data berhasil dimuat.' };
