@@ -33,6 +33,7 @@ export function seedDatabase({ force = false } = {}) {
       DELETE FROM collectors;
       DELETE FROM households;
       DELETE FROM tps3r_units;
+      DELETE FROM sqlite_sequence;
     `);
   }
 
