@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle, Camera } from 'lucide-react';
+import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle, Camera, Upload } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { createBatchQr, fetchBatches, fetchUnbatchedWeighings, scanBatchQr } from '../services/api';
+import CustomSelect from './CustomSelect';
 
 const FRACTIONS = ['ORGANIK', 'PLASTIK', 'LOGAM', 'KERTAS', 'RESIDU'];
 
@@ -205,28 +206,20 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
         </h2>
 
         <form onSubmit={handleCreateBatch} className="space-y-3">
-          <select
+          <CustomSelect
             value={tps3rId}
-            onChange={(e) => setTps3rId(e.target.value)}
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
-          >
-            {tps3rList.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.code} — {u.name}
-              </option>
-            ))}
-          </select>
+            onChange={setTps3rId}
+            options={tps3rList.map((u) => ({ value: u.id, label: `${u.code} — ${u.name}` }))}
+            title="Pilih Unit TPS3R"
+          />
 
           <div className="grid grid-cols-2 gap-2">
-            <select
+            <CustomSelect
               value={fractionType}
-              onChange={(e) => setFractionType(e.target.value)}
-              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
-            >
-              {FRACTIONS.map((f) => (
-                <option key={f} value={f}>{f}</option>
-              ))}
-            </select>
+              onChange={setFractionType}
+              options={FRACTIONS.map((f) => ({ value: f, label: f }))}
+              title="Pilih Fraksi Sampah"
+            />
             <input
               type="number"
               step="0.1"
@@ -331,13 +324,33 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
               <p className="text-xs font-bold text-amber-900 flex items-center gap-1">
                 <Camera size={14} /> Wajib Foto Bukti (Grade {grade})
               </p>
-              <button
-                type="button"
-                onClick={() => setPhotoProofUrl(DEMO_BATCH_PHOTO)}
-                className="btn-field w-full px-3 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
-              >
-                Lampirkan Foto Contoh (Demo)
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <label className="btn-field px-3.5 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Upload size={15} />
+                  <span>{photoProofUrl ? 'Ganti Foto' : 'Ambil / Pilih Foto'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') setPhotoProofUrl(reader.result);
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPhotoProofUrl(DEMO_BATCH_PHOTO)}
+                  className="btn-field px-3.5 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  Pakai Foto Contoh
+                </button>
+              </div>
               {photoProofUrl && (
                 <img src={photoProofUrl} alt="Bukti Batch" className="h-20 rounded border border-amber-300" />
               )}

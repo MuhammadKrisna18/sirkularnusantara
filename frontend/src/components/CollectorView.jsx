@@ -7,6 +7,7 @@ import {
   fetchCollectorTransactions,
   fetchPriceIndices
 } from '../services/api';
+import CustomSelect from './CustomSelect';
 
 export default function CollectorView({ role, isOfflineSim }) {
   const [collectors, setCollectors] = useState([]);
@@ -81,37 +82,24 @@ export default function CollectorView({ role, isOfflineSim }) {
           Serah Terima Batch QR & Harga Privat
         </h2>
 
-        <select
+        <CustomSelect
           value={collectorId}
-          onChange={(e) => setCollectorId(e.target.value)}
-          className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-bold"
-        >
-          {collectors.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.code} — {c.name}
-            </option>
-          ))}
-        </select>
+          onChange={setCollectorId}
+          options={collectors.map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` }))}
+          title="Pilih Akun Pengepul"
+        />
 
         <form onSubmit={handlePurchase} className="space-y-3">
-          <select
+          <CustomSelect
             value={selectedQr}
-            onChange={(e) => setSelectedQr(e.target.value)}
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white"
-          >
-            {batches.length === 0 ? (
-              <option value="">-- Semua Batch QR sudah terjual / terkunci --</option>
-            ) : (
-              <>
-                <option value="">-- Pilih Batch QR Tersedia --</option>
-                {batches.map((b) => (
-                  <option key={b.id} value={b.batch_qr_code}>
-                    {b.batch_qr_code} • {b.fraction_type} ({b.net_weight_kg} kg)
-                  </option>
-                ))}
-              </>
-            )}
-          </select>
+            onChange={setSelectedQr}
+            options={batches.map((b) => ({
+              value: b.batch_qr_code,
+              label: `${b.batch_qr_code} • ${b.fraction_type} (${b.net_weight_kg} kg)`
+            }))}
+            placeholder={batches.length === 0 ? '-- Semua Batch QR sudah terjual / terkunci --' : '-- Pilih Batch QR Tersedia --'}
+            title="Pilih Batch QR Tersedia"
+          />
 
           <input
             type="number"

@@ -7,6 +7,8 @@ import BatchQrPanel from './components/BatchQrPanel';
 import CollectorView from './components/CollectorView';
 import HouseholdLedgerView from './components/HouseholdLedgerView';
 import GovernanceDashboardView from './components/GovernanceDashboardView';
+import SplashScreen from './components/SplashScreen';
+import CustomSelect from './components/CustomSelect';
 
 const APP_VERSION = 'v1.0.0';
 const GITHUB_RELEASE_API = 'https://api.github.com/repos/MuhammadKrisna18/sirkularnusantara/releases/latest';
@@ -27,6 +29,12 @@ export default function App() {
   const [statusMsg, setStatusMsg] = useState('');
   const [syncVersion, setSyncVersion] = useState(0);
   const [updateInfo, setUpdateInfo] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   async function refreshLocalCounts() {
     const p = await offlineDb.pendingWeighings.where('synced').equals(0).count();
@@ -91,6 +99,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col">
+      {showSplash && <SplashScreen />}
       <header className="sticky top-0 z-30 bg-teal-800 text-white px-3 py-2.5 shadow-md">
         <div className="max-w-xl mx-auto space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -121,17 +130,13 @@ export default function App() {
           <div className="flex items-center gap-2 bg-teal-900/70 rounded-lg px-2.5 py-1.5 border border-teal-600/60">
             <UserCircle2 size={16} className="text-teal-200 shrink-0" />
             <span className="text-xs text-teal-200 shrink-0">Peran:</span>
-            <select
+            <CustomSelect
               value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full bg-transparent text-white text-xs font-bold focus:outline-none"
-            >
-              {ROLES.map((r) => (
-                <option key={r.id} value={r.id} className="text-slate-900">
-                  {r.label}
-                </option>
-              ))}
-            </select>
+              onChange={setRole}
+              options={ROLES.map((r) => ({ value: r.id, label: r.label }))}
+              title="Pilih Peran Pengguna"
+              variant="header"
+            />
           </div>
         </div>
       </header>

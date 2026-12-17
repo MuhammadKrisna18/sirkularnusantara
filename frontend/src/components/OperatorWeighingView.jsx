@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Scale, CheckCircle2, AlertTriangle, Camera, Trash2 } from 'lucide-react';
+import { Search, Scale, CheckCircle2, AlertTriangle, Camera, Trash2, Upload } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
+import CustomSelect from './CustomSelect';
 
 const FRACTIONS = [
   { id: 'ORGANIK', label: 'Organik' },
@@ -158,21 +159,19 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">Unit TPS3R Aktif</label>
-          <select
+          <CustomSelect
             value={selectedTps3rId}
-            onChange={(e) => {
-              setSelectedTps3rId(e.target.value);
+            onChange={(val) => {
+              setSelectedTps3rId(val);
               setSelectedHousehold(null);
               setSearchQuery('');
             }}
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm bg-white font-medium"
-          >
-            {tps3rList.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.code} — {u.name} {u.is_pilot ? '(Pilot)' : ''}
-              </option>
-            ))}
-          </select>
+            options={tps3rList.map((u) => ({
+              value: u.id,
+              label: `${u.code} — ${u.name}${u.is_pilot ? ' (Pilot)' : ''}`
+            }))}
+            title="Pilih Unit TPS3R"
+          />
         </div>
 
         <div>
@@ -309,16 +308,20 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
                 <Camera size={16} /> Wajib Foto Bukti (Perlindungan Hak Warga untuk Grade {grade})
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoFileChange}
-                  className="text-xs text-slate-700"
-                />
+                <label className="btn-field px-3.5 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Upload size={15} />
+                  <span>{photoUrl ? 'Ganti Foto' : 'Ambil / Pilih Foto'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoFileChange}
+                    className="hidden"
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() => setPhotoUrl(DEMO_PHOTO_PROOF)}
-                  className="btn-field px-3 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
+                  className="btn-field px-3.5 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
                 >
                   Pakai Foto Contoh (Demo)
                 </button>

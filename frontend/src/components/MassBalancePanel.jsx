@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BarChart3, Truck, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { fetchDisposals, fetchMassBalance, recordDisposal } from '../services/api';
+import CustomSelect from './CustomSelect';
 
 export default function MassBalancePanel({ role, isOfflineSim }) {
   const [massRows, setMassRows] = useState([]);
@@ -93,15 +94,12 @@ export default function MassBalancePanel({ role, isOfflineSim }) {
 
         {role !== 'DLH' && (
           <form onSubmit={handleAddDisposal} className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <select
+            <CustomSelect
               value={tps3rId}
-              onChange={(e) => setTps3rId(e.target.value)}
-              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-semibold"
-            >
-              {tps3rList.map((u) => (
-                <option key={u.id} value={u.id}>{u.code} - {u.name}</option>
-              ))}
-            </select>
+              onChange={setTps3rId}
+              options={tps3rList.map((u) => ({ value: u.id, label: `${u.code} - ${u.name}` }))}
+              title="Pilih Unit TPS3R"
+            />
             <div className="grid grid-cols-2 gap-2">
               <input
                 type="number"

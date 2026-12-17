@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Wallet, Camera, X } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { fetchHouseholdLedger } from '../services/api';
+import CustomSelect from './CustomSelect';
 
 export default function HouseholdLedgerView({ role, isOfflineSim }) {
   const [households, setHouseholds] = useState([]);
@@ -39,17 +40,15 @@ export default function HouseholdLedgerView({ role, isOfflineSim }) {
           Buku Tabungan Sampah Warga
         </h2>
 
-        <select
+        <CustomSelect
           value={selectedId}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white font-bold"
-        >
-          {households.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.barcode_id} ({h.house_short_code}) — {h.head_name}
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedId}
+          options={households.map((h) => ({
+            value: h.id,
+            label: `${h.barcode_id} (${h.house_short_code}) — ${h.head_name}`
+          }))}
+          title="Pilih Kartu Keluarga (KK)"
+        />
 
         {ledger && (
           <div className="bg-teal-800 text-white rounded-xl p-4 flex items-center justify-between gap-3">
