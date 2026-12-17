@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Scale, CheckCircle2, AlertTriangle, Camera, Trash2, Upload } from 'lucide-react';
+import { Scale, CheckCircle2, AlertTriangle, Trash2 } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import CustomSelect from './CustomSelect';
 
@@ -11,24 +11,6 @@ const FRACTIONS = [
   { id: 'RESIDU', label: 'Residu' }
 ];
 
-const GRADES = [
-  { id: 'A', label: 'Grade A (<5% kotor • 100%)' },
-  { id: 'B', label: 'Grade B (5-15% • 80% + Foto)' },
-  { id: 'C', label: 'Grade C (>15% • 50% + Foto)' }
-];
-
-const DEMO_PHOTO_PROOF =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
-      '<rect width="320" height="180" fill="#fef3c7"/>' +
-      '<rect x="12" y="12" width="296" height="156" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="2"/>' +
-      '<text x="24" y="48" font-family="sans-serif" font-size="14" font-weight="bold" fill="#92400e">FOTO BUKTI KONTAMINASI</text>' +
-      '<text x="24" y="78" font-family="sans-serif" font-size="12" fill="#334155">Diambil oleh Operator TPS3R (Demo)</text>' +
-      '<text x="24" y="106" font-family="sans-serif" font-size="11" fill="#475569">Melindungi hak warga atas potongan poin</text>' +
-    '</svg>'
-  );
-
 export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   const [tps3rList, setTps3rList] = useState([]);
   const [households, setHouseholds] = useState([]);
@@ -36,10 +18,6 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState('');
   const [fractionType, setFractionType] = useState('PLASTIK');
   const [weightKg, setWeightKg] = useState('');
-  const [isSortedBinary, setIsSortedBinary] = useState(true);
-  const [grade, setGrade] = useState('A');
-  const [showGradeMenu, setShowGradeMenu] = useState(false);
-  const [photoUrl, setPhotoUrl] = useState('');
   const [pendingList, setPendingList] = useState([]);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
@@ -71,18 +49,6 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
     [households, selectedHouseholdId]
   );
 
-  function handlePhotoFileChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPhotoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
   async function handleSaveWeighing(e) {
     e.preventDefault();
     if (!selectedHousehold) {
@@ -94,10 +60,6 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
       setFeedback({ type: 'error', text: 'Berat sampah harus lebih dari 0 kg.' });
       return;
     }
-    if ((grade === 'B' || grade === 'C') && !photoUrl) {
-      setFeedback({ type: 'error', text: 'Wajib lampirkan foto bukti untuk Grade B atau Grade C.' });
-      return;
-    }
 
     const record = {
       offline_uuid: crypto.randomUUID(),
@@ -106,25 +68,22 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
       tps3r_id: Number(selectedTps3rId) || selectedHousehold.tps3r_id,
       fraction_type: fractionType,
       weight_kg: weight,
-      grade,
-      is_sorted_binary: isSortedBinary,
-      photo_url: photoUrl || null,
+      grade: 'A',
+      is_sorted_binary: true,
+      photo_url: null,
       synced: 0,
       created_at: new Date().toISOString()
     };
 
     await offlineDb.pendingWeighings.add(record);
     setWeightKg('');
-    setGrade('A');
-    setShowGradeMenu(false);
-    setPhotoUrl('');
     await loadFromIndexedDb();
     if (onQueueChanged) await onQueueChanged();
     setFeedback({
       type: 'success',
       text: isOfflineSim
-        ? 'Tersimpan di memori HP (IndexedDB Offline). Tekan Sync saat internet nyala.'
-        : 'Tersimpan ke antrean lokal. Tekan Sync di atas untuk kirim ke server.'
+        ? 'Tersimpan di memori HP (Offline). Tekan Sync saat Online.'
+        : 'Tersimpan ke antrean lokal. Tekan Sync di atas untuk kirim.'
     });
   }
 
@@ -135,20 +94,15 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Scale size={20} className="text-teal-700" />
-            Pencatatan Timbangan Lapangan (Offline-First)
-          </h2>
-          <span className="text-xs px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-            Iterasi 1 • US-01 & US-02
-          </span>
-        </div>
+    <div className="space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <Scale size={18} className="text-teal-700" />
+          Catat Timbangan Warga
+        </h2>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Unit TPS3R Aktif</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Unit TPS3R</label>
           <CustomSelect
             value={selectedTps3rId}
             onChange={(val) => {
@@ -164,7 +118,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Pilih Warga (KK)</label>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Warga Penyetor (KK)</label>
           <CustomSelect
             value={selectedHouseholdId}
             onChange={(val) => {
@@ -180,19 +134,19 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
           />
         </div>
 
-        <form onSubmit={handleSaveWeighing} className="space-y-4 pt-2 border-t border-slate-100">
+        <form onSubmit={handleSaveWeighing} className="space-y-3 pt-1">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Sampah (Fraksi)</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Sampah</label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {FRACTIONS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setFractionType(f.id)}
-                  className={`btn-field rounded-lg font-bold text-sm border cursor-pointer ${
+                  className={`btn-field rounded-lg font-bold text-xs border cursor-pointer ${
                     fractionType === f.id
                       ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
-                      : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                      : 'bg-white text-slate-800 border-slate-300'
                   }`}
                 >
                   {f.label}
@@ -201,151 +155,60 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Berat (kg)</label>
-              <input
-                type="number"
-                step="0.1"
-                min="0.1"
-                value={weightKg}
-                onChange={(e) => setWeightKg(e.target.value)}
-                placeholder="Contoh: 4.5"
-                className="btn-field w-full rounded-lg border border-slate-300 px-3 text-base font-bold"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Status Pilahan Gerobak</label>
-              <button
-                type="button"
-                onClick={() => setIsSortedBinary((v) => !v)}
-                className={`btn-field w-full rounded-lg border font-semibold text-sm cursor-pointer ${
-                  isSortedBinary
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-400'
-                    : 'bg-rose-50 text-rose-800 border-rose-400'
-                }`}
-              >
-                {isSortedBinary ? 'Memilah dari Rumah (Ya)' : 'Tercampur / Tidak Memilah'}
-              </button>
-            </div>
-          </div>
-
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">
-                Mutu: <b className="text-teal-800">Grade {grade}</b> {grade === 'A' ? '(Bersih • 100%)' : '(Potong Mutu + Wajib Foto)'}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !showGradeMenu;
-                  setShowGradeMenu(next);
-                  if (!next) {
-                    setGrade('A');
-                    setPhotoUrl('');
-                  }
-                }}
-                className="text-xs font-bold text-teal-700 underline cursor-pointer"
-              >
-                {showGradeMenu ? 'Reset ke Grade A (Bersih)' : 'Sampah Kotor? (Ubah Grade)'}
-              </button>
-            </div>
-
-            {showGradeMenu && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-                {GRADES.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    onClick={() => setGrade(g.id)}
-                    className={`btn-field px-3 rounded-lg text-xs font-bold border cursor-pointer ${
-                      grade === g.id
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Berat (kg)</label>
+            <input
+              type="number"
+              step="0.1"
+              min="0.1"
+              value={weightKg}
+              onChange={(e) => setWeightKg(e.target.value)}
+              placeholder="Contoh: 4.5"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-base font-bold"
+            />
           </div>
-
-          {(grade === 'B' || grade === 'C') && (
-            <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
-              <p className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                <Camera size={16} /> Wajib Foto Bukti (Perlindungan Hak Warga untuk Grade {grade})
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="btn-field px-3.5 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                  <Upload size={15} />
-                  <span>{photoUrl ? 'Ganti Foto' : 'Ambil / Pilih Foto'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoFileChange}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setPhotoUrl(DEMO_PHOTO_PROOF)}
-                  className="btn-field px-3.5 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Pakai Foto Contoh (Demo)
-                </button>
-              </div>
-              {photoUrl && (
-                <img src={photoUrl} alt="Bukti kontaminasi" className="h-24 rounded-lg border border-amber-300" />
-              )}
-            </div>
-          )}
 
           {feedback.text && (
             <div
-              className={`rounded-lg p-3 text-sm font-medium flex items-center gap-2 ${
+              className={`rounded-lg p-3 text-xs font-semibold flex items-center gap-2 ${
                 feedback.type === 'error'
                   ? 'bg-rose-50 text-rose-800 border border-rose-300'
                   : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
               }`}
             >
-              {feedback.type === 'error' ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
+              {feedback.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
               {feedback.text}
             </div>
           )}
 
           <button
             type="submit"
-            className="btn-field w-full rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-base cursor-pointer shadow-sm"
+            className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer shadow-sm"
           >
-            Simpan Timbangan ({isOfflineSim ? 'Mode Offline' : 'Antrean Lokal'})
+            Simpan Timbangan ({isOfflineSim ? 'Offline' : 'Antrean'})
           </button>
         </form>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
         <h3 className="text-sm font-bold text-slate-900">
-          Antrean Luring Belum Tersinkron ({pendingList.length})
+          Antrean Belum Sync ({pendingList.length})
         </h3>
         {pendingList.length === 0 ? (
-          <p className="text-xs text-slate-500">Semua data timbangan sudah tersinkron ke server.</p>
+          <p className="text-xs text-slate-500">Semua timbangan sudah tersinkron.</p>
         ) : (
           <div className="divide-y divide-slate-100">
             {pendingList.map((item) => (
               <div key={item.localId} className="py-2 flex items-center justify-between gap-2 text-xs">
                 <div>
                   <p className="font-bold text-slate-800">{item.household_label}</p>
-                  <p className="text-slate-600">
-                    {item.fraction_type} • {item.weight_kg} kg • Grade {item.grade}
-                    {item.photo_url ? ' • Ada Foto' : ''}
-                  </p>
+                  <p className="text-slate-600">{item.fraction_type} • {item.weight_kg} kg</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDeletePending(item.localId)}
-                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                  title="Hapus dari antrean"
+                  className="p-2 text-rose-600 rounded-lg cursor-pointer"
+                  title="Hapus"
                 >
                   <Trash2 size={16} />
                 </button>

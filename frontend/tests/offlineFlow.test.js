@@ -71,10 +71,10 @@ describe('Frontend Local IndexedDB — Integration & Unit Tests (PPL)', () => {
     expect(scanLocked.reason).toBe('BATCH_ALREADY_LOCKED');
   });
 
-  it('menjaga RBAC privasi pengepul dan otorisasi Koperasi serta deteksi selisih TPA > 3%', async () => {
-    await expect(fetchCollectorTransactions(1, 'KOPERASI')).rejects.toThrow();
+  it('menjaga RBAC privasi pengepul dan deteksi selisih TPA > 3%', async () => {
+    await expect(fetchCollectorTransactions(1, 'PENGELOLA')).rejects.toThrow();
     await expect(
-      updatePriceIndex('PLASTIK', { min_price_rp: 1000, max_price_rp: 2000, median_price_rp: 1500 }, 'DLH')
+      updatePriceIndex('PLASTIK', { min_price_rp: 1000, max_price_rp: 2000, median_price_rp: 1500 }, 'PENGELOLA')
     ).rejects.toThrow();
 
     const disp = await recordDisposal({

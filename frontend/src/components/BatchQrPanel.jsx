@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle, Camera, Upload } from 'lucide-react';
+import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { createBatchQr, fetchBatches, fetchUnbatchedWeighings, scanBatchQr } from '../services/api';
 import CustomSelect from './CustomSelect';
 
 const FRACTIONS = ['ORGANIK', 'PLASTIK', 'LOGAM', 'KERTAS', 'RESIDU'];
-
-const DEMO_BATCH_PHOTO =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
-      '<rect width="320" height="180" fill="#fef3c7"/>' +
-      '<rect x="12" y="12" width="296" height="156" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="2"/>' +
-      '<text x="24" y="48" font-family="sans-serif" font-size="14" font-weight="bold" fill="#92400e">FOTO KONTAINER BATCH</text>' +
-      '<text x="24" y="78" font-family="sans-serif" font-size="12" fill="#334155">Validasi Visual Kontaminasi (Demo)</text>' +
-    '</svg>'
-  );
 
 export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rList, setTps3rList] = useState([]);
@@ -26,9 +15,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rId, setTps3rId] = useState('1');
   const [fractionType, setFractionType] = useState('PLASTIK');
   const [grossWeightKg, setGrossWeightKg] = useState('');
-  const [grade, setGrade] = useState('A');
-  const [showGradeMenu, setShowGradeMenu] = useState(false);
-  const [photoProofUrl, setPhotoProofUrl] = useState('');
   const [activeBatch, setActiveBatch] = useState(null);
   const [scanCode, setScanCode] = useState('SN-QR-2026-001');
   const [scanResult, setScanResult] = useState(null);
@@ -76,16 +62,12 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   async function handleCreateBatch(e) {
     e.preventDefault();
     if (isOfflineSim) {
-      setFormMsg({ ok: false, text: 'Aktifkan mode Online untuk generate Batch QR pusat.' });
+      setFormMsg({ ok: false, text: 'Aktifkan mode Online untuk generate Batch QR.' });
       return;
     }
     const weight = Number(grossWeightKg);
     if (!Number.isFinite(weight) || weight <= 0) {
-      setFormMsg({ ok: false, text: 'Pilih setoran warga atau isi berat kotor > 0 kg.' });
-      return;
-    }
-    if ((grade === 'B' || grade === 'C') && !photoProofUrl) {
-      setFormMsg({ ok: false, text: 'Wajib lampirkan foto bukti untuk Grade B atau C.' });
+      setFormMsg({ ok: false, text: 'Pilih setoran warga atau isi berat > 0 kg.' });
       return;
     }
 
@@ -95,8 +77,8 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
           tps3r_id: Number(tps3rId),
           fraction_type: fractionType,
           gross_weight_kg: weight,
-          grade,
-          photo_proof_url: photoProofUrl || null,
+          grade: 'A',
+          photo_proof_url: null,
           weighing_ids: selectedWeighingIds
         },
         role
@@ -104,9 +86,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       setActiveBatch(res.batch);
       setSelectedWeighingIds([]);
       setGrossWeightKg('');
-      setGrade('A');
-      setShowGradeMenu(false);
-      setPhotoProofUrl('');
       setFormMsg({ ok: true, text: `Batch QR ${res.batch.batch_qr_code} berhasil dibuat.` });
       await loadData();
     } catch (err) {
@@ -118,7 +97,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
     const code = (codeToScan ?? scanCode).trim();
     if (!code) return;
     if (isOfflineSim) {
-      setScanResult({ ok: false, message: 'Verifikasi anti-klaim ganda membutuhkan koneksi Online.' });
+      setScanResult({ ok: false, message: 'Verifikasi QR membutuhkan koneksi Online.' });
       return;
     }
     const res = await scanBatchQr(code, 'RECEIVED_LOCKED', role);
@@ -142,7 +121,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
             <div className="text-xs space-y-1 min-w-0">
               <p className="font-bold text-sm text-slate-900 truncate">{activeBatch.batch_qr_code}</p>
               <p className="text-slate-600">{activeBatch.tps3r_name} • {activeBatch.fraction_type}</p>
-              <p className="text-slate-600">Bersih: {activeBatch.net_weight_kg} kg (Grade {activeBatch.grade})</p>
+              <p className="text-slate-600">Berat: {activeBatch.net_weight_kg} kg</p>
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold ${
                   activeBatch.status === 'RECEIVED_LOCKED'
@@ -249,7 +228,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
 
             {unbatched.length === 0 ? (
               <p className="text-xs text-slate-500">
-                Belum ada timbangan baru untuk TPS3R & fraksi ini (bisa timbang & Sync dulu, atau isi berat manual).
+                Belum ada timbangan baru untuk TPS3R & fraksi ini.
               </p>
             ) : (
               <div className="space-y-1.5 max-h-44 overflow-y-auto">
@@ -266,12 +245,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
                           : 'bg-white text-slate-800 border-slate-300'
                       }`}
                     >
-                      <div>
-                        <p className="font-bold">{w.barcode_id} ({w.house_short_code}) • {w.head_name}</p>
-                        <p className={checked ? 'text-teal-100' : 'text-slate-500'}>
-                          Grade {w.grade}
-                        </p>
-                      </div>
+                      <span className="font-bold">{w.barcode_id} ({w.house_short_code}) • {w.head_name}</span>
                       <span className="font-bold text-sm shrink-0">{w.weight_kg} kg</span>
                     </button>
                   );
@@ -279,83 +253,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
               </div>
             )}
           </div>
-
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-700">
-                Mutu Kontainer: <b className="text-teal-800">Grade {grade}</b>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !showGradeMenu;
-                  setShowGradeMenu(next);
-                  if (!next) {
-                    setGrade('A');
-                    setPhotoProofUrl('');
-                  }
-                }}
-                className="text-xs font-bold text-teal-700 underline cursor-pointer"
-              >
-                {showGradeMenu ? 'Reset ke Grade A' : 'Ada Kontaminasi? (Ubah Grade)'}
-              </button>
-            </div>
-
-            {showGradeMenu && (
-              <div className="grid grid-cols-3 gap-2 mt-2">
-                {['A', 'B', 'C'].map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => setGrade(g)}
-                    className={`btn-field rounded-lg text-xs font-bold border cursor-pointer ${
-                      grade === g ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300'
-                    }`}
-                  >
-                    Grade {g}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {(grade === 'B' || grade === 'C') && (
-            <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 space-y-2">
-              <p className="text-xs font-bold text-amber-900 flex items-center gap-1">
-                <Camera size={14} /> Wajib Foto Bukti (Grade {grade})
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <label className="btn-field px-3.5 rounded-lg bg-white border border-amber-400 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
-                  <Upload size={15} />
-                  <span>{photoProofUrl ? 'Ganti Foto' : 'Ambil / Pilih Foto'}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === 'string') setPhotoProofUrl(reader.result);
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setPhotoProofUrl(DEMO_BATCH_PHOTO)}
-                  className="btn-field px-3.5 rounded-lg bg-amber-600 text-white text-xs font-bold cursor-pointer"
-                >
-                  Pakai Foto Contoh
-                </button>
-              </div>
-              {photoProofUrl && (
-                <img src={photoProofUrl} alt="Bukti Batch" className="h-20 rounded border border-amber-300" />
-              )}
-            </div>
-          )}
 
           {formMsg && (
             <div
@@ -375,13 +272,13 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
-        <h3 className="text-sm font-bold text-slate-900">Daftar Batch QR ({batches.length})</h3>
+        <h3 className="text-sm font-bold text-slate-900">Riwayat Batch QR ({batches.length})</h3>
         <div className="space-y-2">
           {batches.map((b) => (
             <div key={b.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
               <div>
                 <p className="font-mono font-bold text-slate-900">{b.batch_qr_code}</p>
-                <p className="text-slate-600">{b.tps3r_name} • {b.fraction_type} • {b.net_weight_kg} kg (Grade {b.grade})</p>
+                <p className="text-slate-600">{b.tps3r_name} • {b.fraction_type} • {b.net_weight_kg} kg</p>
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">
                 <span

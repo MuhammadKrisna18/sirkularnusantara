@@ -15,10 +15,9 @@ const GITHUB_RELEASE_API = 'https://api.github.com/repos/MuhammadKrisna18/sirkul
 
 const ROLES = [
   { id: 'OPERATOR', label: 'Operator TPS3R' },
-  { id: 'KOPERASI', label: 'Koperasi Pengelola' },
-  { id: 'DLH', label: 'Dinas LH (Sponsor)' },
   { id: 'PENGEPUL', label: 'Pengepul / Lapak' },
-  { id: 'WARGA', label: 'Warga / Pengurus RT' }
+  { id: 'WARGA', label: 'Warga / Pengurus RT' },
+  { id: 'PENGELOLA', label: 'Pengelola (Koperasi & DLH)' }
 ];
 
 export default function App() {
@@ -56,7 +55,7 @@ export default function App() {
         }
       } catch {
         setSyncVersion((v) => v + 1);
-        setStatusMsg('Server tidak terjangkau — berjalan dengan data lokal HP.');
+        setStatusMsg('Berjalan dengan data lokal HP.');
       } finally {
         await refreshLocalCounts();
       }
@@ -93,7 +92,7 @@ export default function App() {
       setSyncVersion((v) => v + 1);
       setStatusMsg(`Sinkronisasi selesai: ${res.syncedCount} transaksi terkirim.`);
     } catch (err) {
-      setStatusMsg(`Gagal Sync: ${err?.message || 'Koneksi ke server laptop (port 4000) terputus.'}`);
+      setStatusMsg(`Gagal Sync: ${err?.message || 'Koneksi terputus.'}`);
     }
   }
 
@@ -176,16 +175,16 @@ export default function App() {
           )
         )}
 
-        {(role === 'KOPERASI' || role === 'DLH') && (
-          <GovernanceDashboardView role={role} isOfflineSim={isOfflineSim} />
-        )}
-
         {role === 'PENGEPUL' && (
           <CollectorView role={role} isOfflineSim={isOfflineSim} />
         )}
 
         {role === 'WARGA' && (
           <HouseholdLedgerView role={role} isOfflineSim={isOfflineSim} />
+        )}
+
+        {role === 'PENGELOLA' && (
+          <GovernanceDashboardView role={role} isOfflineSim={isOfflineSim} />
         )}
       </main>
 

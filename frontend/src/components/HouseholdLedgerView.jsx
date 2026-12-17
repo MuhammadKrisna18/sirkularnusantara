@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Wallet, Camera, X } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { fetchHouseholdLedger } from '../services/api';
 import CustomSelect from './CustomSelect';
@@ -8,7 +8,6 @@ export default function HouseholdLedgerView({ role, isOfflineSim }) {
   const [households, setHouseholds] = useState([]);
   const [selectedId, setSelectedId] = useState('1');
   const [ledger, setLedger] = useState(null);
-  const [previewPhoto, setPreviewPhoto] = useState('');
 
   useEffect(() => {
     async function init() {
@@ -72,51 +71,17 @@ export default function HouseholdLedgerView({ role, isOfflineSim }) {
         <div className="space-y-2">
           {(ledger?.transactions || []).map((tx) => (
             <div key={tx.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
-              <div className="space-y-0.5">
+              <div>
                 <p className="font-bold text-slate-900">{tx.fraction_type} • {tx.weight_kg} kg</p>
                 <p className="text-slate-600">{tx.tps3r_name}</p>
-                <span
-                  className={`inline-block px-2 py-0.5 rounded-full font-bold ${
-                    tx.grade === 'A' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  Grade {tx.grade}
-                </span>
               </div>
-              <div className="text-right space-y-1.5 shrink-0">
-                <p className="font-bold text-sm text-teal-800">
-                  +Rp {Number(tx.points_earned).toLocaleString('id-ID')}
-                </p>
-                {tx.photo_url ? (
-                  <button
-                    type="button"
-                    onClick={() => setPreviewPhoto(tx.photo_url)}
-                    className="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-bold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Camera size={13} /> Lihat Foto
-                  </button>
-                ) : (
-                  <p className="text-slate-400">Bersih</p>
-                )}
-              </div>
+              <p className="font-bold text-sm text-teal-800 shrink-0">
+                +Rp {Number(tx.points_earned).toLocaleString('id-ID')}
+              </p>
             </div>
           ))}
         </div>
       </div>
-
-      {previewPhoto && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-4 max-w-sm w-full space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="font-bold text-sm text-slate-900">Bukti Foto Kontaminasi</h4>
-              <button type="button" onClick={() => setPreviewPhoto('')} className="p-1 cursor-pointer">
-                <X size={18} />
-              </button>
-            </div>
-            <img src={previewPhoto} alt="Bukti foto kontaminasi" className="w-full rounded-lg border border-slate-200" />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,62 +1,76 @@
 import { useEffect, useState } from 'react';
-import { TrendingUp, Tag, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { fetchAuditLogs, fetchDashboardMov, fetchPriceIndices, updatePriceIndex } from '../services/api';
-import MassBalancePanel from './MassBalancePanel';
+import { TrendingUp, Truck, ShieldCheck, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { offlineDb } from '../db/offlineDb';
+import { fetchAuditLogs, fetchDashboardMov, fetchDisposals, recordDisposal } from '../services/api';
+import CustomSelect from './CustomSelect';
 
 export default function GovernanceDashboardView({ role, isOfflineSim }) {
   const [mov, setMov] = useState(null);
-  const [prices, setPrices] = useState([]);
+  const [disposals, setDisposals] = useState([]);
+  const [tps3rList, setTps3rList] = useState([]);
+  const [tps3rId, setTps3rId] = useState('1');
+  const [tps3rResidueKg, setTps3rResidueKg] = useState('');
+  const [tpaWeighbridgeKg, setTpaWeighbridgeKg] = useState('');
+  const [truckPlate, setTruckPlate] = useState('K 8124 AB');
+  const [formMsg, setFormMsg] = useState(null);
   const [logs, setLogs] = useState([]);
-  const [editingFraction, setEditingFraction] = useState('');
-  const [editValues, setEditValues] = useState({ min_price_rp: 0, max_price_rp: 0, median_price_rp: 0 });
-  const [priceMsg, setPriceMsg] = useState('');
 
-  async function loadGovernance() {
+  async function loadAll() {
+    const units = await offlineDb.tps3rUnits.toArray();
+    setTps3rList(units);
     if (isOfflineSim) return;
-    const [movData, priceRows, auditRows] = await Promise.all([
+    const [movData, dispRows, auditRows] = await Promise.all([
       fetchDashboardMov(role),
-      fetchPriceIndices(role),
+      fetchDisposals(role),
       fetchAuditLogs(role)
     ]);
     setMov(movData);
-    setPrices(priceRows);
+    setDisposals(dispRows);
     setLogs(auditRows);
   }
 
   useEffect(() => {
-    loadGovernance();
+    loadAll();
   }, [role, isOfflineSim]);
 
-  function startEdit(p) {
-    setEditingFraction(p.fraction_type);
-    setEditValues({
-      min_price_rp: p.min_price_rp,
-      max_price_rp: p.max_price_rp,
-      median_price_rp: p.median_price_rp
-    });
-    setPriceMsg('');
-  }
-
-  async function savePrice(fraction) {
-    await updatePriceIndex(fraction, editValues, role);
-    setEditingFraction('');
-    setPriceMsg(`Indeks harga ${fraction} berhasil diperbarui.`);
-    await loadGovernance();
+  async function handleAddDisposal(e) {
+    e.preventDefault();
+    if (isOfflineSim) {
+      setFormMsg({ ok: false, text: 'Aktifkan mode Online untuk mencatat residu TPA.' });
+      return;
+    }
+    try {
+      const res = await recordDisposal(
+        {
+          tps3r_id: Number(tps3rId),
+          tps3r_residue_kg: Number(tps3rResidueKg),
+          tpa_weighbridge_kg: Number(tpaWeighbridgeKg),
+          truck_plate: truckPlate
+        },
+        role
+      );
+      setTps3rResidueKg('');
+      setTpaWeighbridgeKg('');
+      setFormMsg({
+        ok: !res.isAlert,
+        text: res.isAlert
+          ? `PERINGATAN: Selisih ${res.record.variance_pct}% melebihi batas 3%!`
+          : `Tercatat normal (selisih ${res.record.variance_pct}% <= 3%).`
+      });
+      await loadAll();
+    } catch (err) {
+      setFormMsg({ ok: false, text: err.message });
+    }
   }
 
   return (
     <div className="space-y-3">
       {mov && (
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <TrendingUp size={18} className="text-teal-700" />
-              Ringkasan KPI MOV
-            </h2>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 font-semibold border border-teal-200">
-              {role === 'DLH' ? 'Read-Only' : 'Koperasi'}
-            </span>
-          </div>
+          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <TrendingUp size={18} className="text-teal-700" />
+            Ringkasan Pengelola (Koperasi & DLH)
+          </h2>
 
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
@@ -83,79 +97,83 @@ export default function GovernanceDashboardView({ role, isOfflineSim }) {
         </div>
       )}
 
-      <MassBalancePanel role={role} isOfflineSim={isOfflineSim} />
-
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <Tag size={18} className="text-teal-700" />
-          Indeks Harga Acuan Kabupaten
+          <Truck size={18} className="text-teal-700" />
+          Cek Residu TPS3R vs TPA (Batas 3%)
         </h2>
 
-        {priceMsg && (
-          <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold flex items-center gap-1.5">
-            <CheckCircle2 size={15} /> {priceMsg}
+        <form onSubmit={handleAddDisposal} className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <CustomSelect
+            value={tps3rId}
+            onChange={setTps3rId}
+            options={tps3rList.map((u) => ({ value: u.id, label: `${u.code} - ${u.name}` }))}
+            title="Pilih Unit TPS3R"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              min="1"
+              value={tps3rResidueKg}
+              onChange={(e) => setTps3rResidueKg(e.target.value)}
+              placeholder="Residu TPS3R (kg)"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
+            />
+            <input
+              type="number"
+              min="1"
+              value={tpaWeighbridgeKg}
+              onChange={(e) => setTpaWeighbridgeKg(e.target.value)}
+              placeholder="Timbang TPA (kg)"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
+            />
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={truckPlate}
+              onChange={(e) => setTruckPlate(e.target.value)}
+              placeholder="Plat Truk"
+              className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-xs font-mono"
+            />
+            <button type="submit" className="btn-field px-4 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer">
+              Catat & Cek
+            </button>
+          </div>
+        </form>
+
+        {formMsg && (
+          <div
+            className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+              formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
+            }`}
+          >
+            {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+            {formMsg.text}
           </div>
         )}
 
         <div className="space-y-2">
-          {prices.map((p) => {
-            const isEditing = editingFraction === p.fraction_type;
+          {disposals.map((d) => {
+            const isAlert = Number(d.variance_pct) > 3;
             return (
-              <div key={p.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{p.fraction_type}</span>
-                  {role === 'KOPERASI' && (
-                    isEditing ? (
-                      <button
-                        type="button"
-                        onClick={() => savePrice(p.fraction_type)}
-                        className="px-3 py-1 rounded bg-teal-700 text-white font-bold cursor-pointer"
-                      >
-                        Simpan
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => startEdit(p)}
-                        className="text-teal-700 font-bold underline cursor-pointer"
-                      >
-                        Ubah Harga
-                      </button>
-                    )
-                  )}
+              <div
+                key={d.id}
+                className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                  isAlert ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div>
+                  <p className="font-bold text-slate-900">{d.tps3r_name} ({d.truck_plate})</p>
+                  <p className="text-slate-600">TPS3R: {d.tps3r_residue_kg} kg • TPA: {d.tpa_weighbridge_kg} kg</p>
                 </div>
-
-                {isEditing ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    <input
-                      type="number"
-                      value={editValues.min_price_rp}
-                      onChange={(e) => setEditValues({ ...editValues, min_price_rp: e.target.value })}
-                      className="border border-slate-300 rounded px-2 py-1.5 bg-white"
-                      placeholder="Min"
-                    />
-                    <input
-                      type="number"
-                      value={editValues.median_price_rp}
-                      onChange={(e) => setEditValues({ ...editValues, median_price_rp: e.target.value })}
-                      className="border border-slate-300 rounded px-2 py-1.5 bg-white font-bold"
-                      placeholder="Median"
-                    />
-                    <input
-                      type="number"
-                      value={editValues.max_price_rp}
-                      onChange={(e) => setEditValues({ ...editValues, max_price_rp: e.target.value })}
-                      className="border border-slate-300 rounded px-2 py-1.5 bg-white"
-                      placeholder="Maks"
-                    />
-                  </div>
-                ) : (
-                  <p className="text-slate-600">
-                    Min Rp {Number(p.min_price_rp).toLocaleString('id-ID')} •{' '}
-                    <b className="text-teal-800">Median Rp {Number(p.median_price_rp).toLocaleString('id-ID')}</b> •{' '}
-                    Maks Rp {Number(p.max_price_rp).toLocaleString('id-ID')}
-                  </p>
-                )}
+                <span
+                  className={`px-2 py-1 rounded-full font-bold shrink-0 ${
+                    isAlert ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {d.variance_pct}% {isAlert ? '(>3%)' : '(OK)'}
+                </span>
               </div>
             );
           })}
