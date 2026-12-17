@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Scale, CheckCircle2, AlertTriangle, Camera, Trash2, Upload } from 'lucide-react';
+import { Scale, CheckCircle2, AlertTriangle, Camera, Trash2, Upload } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import CustomSelect from './CustomSelect';
 
@@ -33,8 +33,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   const [tps3rList, setTps3rList] = useState([]);
   const [households, setHouseholds] = useState([]);
   const [selectedTps3rId, setSelectedTps3rId] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedHousehold, setSelectedHousehold] = useState(null);
+  const [selectedHouseholdId, setSelectedHouseholdId] = useState('');
   const [fractionType, setFractionType] = useState('PLASTIK');
   const [weightKg, setWeightKg] = useState('');
   const [isSortedBinary, setIsSortedBinary] = useState(true);
@@ -62,24 +61,15 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
     loadFromIndexedDb();
   }, []);
 
-  const filteredHouseholds = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const availableHouseholds = useMemo(() => {
     const byTps = households.filter((h) => !selectedTps3rId || String(h.tps3r_id) === String(selectedTps3rId));
-    const pool = byTps.length > 0 ? byTps : households;
-    if (!q) return pool.slice(0, 5);
-    return pool.filter(
-      (h) =>
-        h.barcode_id.toLowerCase().includes(q) ||
-        h.house_short_code.toLowerCase().includes(q) ||
-        h.head_name.toLowerCase().includes(q)
-    );
-  }, [households, selectedTps3rId, searchQuery]);
+    return byTps.length > 0 ? byTps : households;
+  }, [households, selectedTps3rId]);
 
-  function handleSelectHousehold(hh) {
-    setSelectedHousehold(hh);
-    setSearchQuery(`${hh.barcode_id} (${hh.house_short_code}) - ${hh.head_name}`);
-    setFeedback({ type: '', text: '' });
-  }
+  const selectedHousehold = useMemo(
+    () => households.find((h) => String(h.id) === String(selectedHouseholdId)) || null,
+    [households, selectedHouseholdId]
+  );
 
   function handlePhotoFileChange(e) {
     const file = e.target.files?.[0];
@@ -96,7 +86,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   async function handleSaveWeighing(e) {
     e.preventDefault();
     if (!selectedHousehold) {
-      setFeedback({ type: 'error', text: 'Pilih warga terlebih dahulu (cari KK-001 atau 101).' });
+      setFeedback({ type: 'error', text: 'Pilih warga terlebih dahulu dari dropdown.' });
       return;
     }
     const weight = Number(weightKg);
@@ -163,8 +153,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
             value={selectedTps3rId}
             onChange={(val) => {
               setSelectedTps3rId(val);
-              setSelectedHousehold(null);
-              setSearchQuery('');
+              setSelectedHouseholdId('');
             }}
             options={tps3rList.map((u) => ({
               value: u.id,
@@ -175,39 +164,20 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Cari Warga (Scan Barcode KK-001 atau 3 Digit Nomor Rumah 101)
-          </label>
-          <div className="relative">
-            <Search size={18} className="absolute left-3 top-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setSelectedHousehold(null);
-              }}
-              placeholder="Ketik KK-001 atau 101 atau nama warga..."
-              className="btn-field w-full rounded-lg border border-slate-300 pl-10 pr-3 text-sm"
-            />
-          </div>
-
-          <div className="mt-2 flex flex-wrap gap-2">
-            {filteredHouseholds.map((hh) => (
-              <button
-                key={hh.id}
-                type="button"
-                onClick={() => handleSelectHousehold(hh)}
-                className={`btn-field px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer text-left ${
-                  selectedHousehold?.id === hh.id
-                    ? 'bg-teal-700 text-white border-teal-700'
-                    : 'bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                {hh.barcode_id} ({hh.house_short_code}) • {hh.head_name}
-              </button>
-            ))}
-          </div>
+          <label className="block text-xs font-semibold text-slate-700 mb-1">Pilih Warga (KK)</label>
+          <CustomSelect
+            value={selectedHouseholdId}
+            onChange={(val) => {
+              setSelectedHouseholdId(val);
+              setFeedback({ type: '', text: '' });
+            }}
+            options={availableHouseholds.map((hh) => ({
+              value: hh.id,
+              label: `${hh.barcode_id} (${hh.house_short_code}) — ${hh.head_name}`
+            }))}
+            placeholder="-- Pilih Warga --"
+            title="Pilih Warga Penyetor"
+          />
         </div>
 
         <form onSubmit={handleSaveWeighing} className="space-y-4 pt-2 border-t border-slate-100">
