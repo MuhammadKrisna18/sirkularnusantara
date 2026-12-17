@@ -11,14 +11,32 @@ import {
   BATCH_STATUS
 } from '../domain/weighingRules.js';
 
-describe('Domain Layer — Aturan Bisnis SirkularNusantara', () => {
+describe('Domain Layer — Specification-Based & Design by Contract', () => {
   it('menghitung poin Grade A (100%), Grade B (80%), dan Grade C (50%) dengan benar', () => {
     assert.equal(calculateQualityAdjustedPoints(10, 'A', 2000), 20000);
     assert.equal(calculateQualityAdjustedPoints(10, 'B', 2000), 16000);
     assert.equal(calculateQualityAdjustedPoints(10, 'C', 2000), 10000);
   });
 
-  it('menolak transaksi Grade B atau C tanpa foto bukti (perlindungan warga)', () => {
+  it('menguji boundary berat timbangan: <= 0 ditolak, 0.1 diterima', () => {
+    assert.throws(() => calculateQualityAdjustedPoints(0, 'A', 2000));
+    assert.throws(() => calculateQualityAdjustedPoints(-1, 'A', 2000));
+    assert.equal(calculateQualityAdjustedPoints(0.1, 'A', 2000), 200);
+  });
+
+  it('menguji partisi grade dan fraksi tidak valid', () => {
+    assert.throws(() => calculateQualityAdjustedPoints(5, 'D', 2000));
+    const badFraction = validateWeighingInput({
+      offline_uuid: 'u-bad-frac',
+      fraction_type: 'KACA',
+      weight_kg: 5,
+      grade: 'A'
+    });
+    assert.equal(badFraction.valid, false);
+    assert.equal(badFraction.reason, 'INVALID_FRACTION');
+  });
+
+  it('menolak transaksi Grade B atau C tanpa foto bukti (precondition)', () => {
     const resB = validateWeighingInput({
       offline_uuid: 'u-1',
       fraction_type: 'PLASTIK',
@@ -55,7 +73,7 @@ describe('Domain Layer — Aturan Bisnis SirkularNusantara', () => {
     assert.equal(net.contaminationPct, 10);
   });
 
-  it('menolak scan ulang Batch QR yang sudah berstatus RECEIVED_LOCKED (anti-double counting)', () => {
+  it('menjaga invariant Batch QR berstatus RECEIVED_LOCKED tidak boleh scan ulang', () => {
     const locked = canScanBatch(BATCH_STATUS.RECEIVED_LOCKED);
     assert.equal(locked.allowed, false);
     assert.equal(locked.reason, 'BATCH_ALREADY_LOCKED');
@@ -64,14 +82,14 @@ describe('Domain Layer — Aturan Bisnis SirkularNusantara', () => {
     assert.equal(weighed.allowed, true);
   });
 
-  it('mendeteksi peringatan jika selisih residu TPS3R vs TPA melebihi 3%', () => {
-    const normal = calculateTpaVariance(1000, 1020);
-    assert.equal(normal.variancePct, 2);
-    assert.equal(normal.isAlert, false);
+  it('menguji boundary selisih residu TPA: tepat 3.0% normal, 3.01% alert', () => {
+    const exactBoundary = calculateTpaVariance(1000, 1030);
+    assert.equal(exactBoundary.variancePct, 3);
+    assert.equal(exactBoundary.isAlert, false);
 
-    const alert = calculateTpaVariance(1000, 1050);
-    assert.equal(alert.variancePct, 5);
-    assert.equal(alert.isAlert, true);
+    const justOver = calculateTpaVariance(10000, 10301);
+    assert.equal(justOver.variancePct, 3.01);
+    assert.equal(justOver.isAlert, true);
   });
 
   it('menghitung total nilai pembelian privat pengepul dengan validasi > 0', () => {

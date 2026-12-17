@@ -32,9 +32,10 @@ jobs:
           npm --prefix backend install
           npm --prefix backend test
 
-      - name: Install frontend dependencies & build PWA
+      - name: Install frontend dependencies, run tests & build PWA
         run: |
           npm --prefix frontend install
+          npm --prefix frontend test
           npm --prefix frontend run build
           cd frontend && npx cap sync android
 

@@ -121,7 +121,8 @@ export async function appendLocalAuditLog({ actorRole, actorId, action, entityNa
 }
 
 export async function seedLocalFallbackIfEmpty() {
-  const alreadySeededVersion = typeof localStorage !== 'undefined' && localStorage.getItem(SEED_VERSION) === '1';
+  const hasLocalStorage = typeof localStorage !== 'undefined';
+  const alreadySeededVersion = !hasLocalStorage || localStorage.getItem(SEED_VERSION) === '1';
   const count = await offlineDb.households.count();
   if (alreadySeededVersion && count > 0) return;
 
