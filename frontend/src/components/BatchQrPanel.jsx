@@ -26,6 +26,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   const [fractionType, setFractionType] = useState('PLASTIK');
   const [grossWeightKg, setGrossWeightKg] = useState('');
   const [grade, setGrade] = useState('A');
+  const [showGradeMenu, setShowGradeMenu] = useState(false);
   const [photoProofUrl, setPhotoProofUrl] = useState('');
   const [activeBatch, setActiveBatch] = useState(null);
   const [scanCode, setScanCode] = useState('SN-QR-2026-001');
@@ -103,6 +104,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       setSelectedWeighingIds([]);
       setGrossWeightKg('');
       setGrade('A');
+      setShowGradeMenu(false);
       setPhotoProofUrl('');
       setFormMsg({ ok: true, text: `Batch QR ${res.batch.batch_qr_code} berhasil dibuat.` });
       await loadData();
@@ -285,19 +287,43 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {['A', 'B', 'C'].map((g) => (
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">
+                Mutu Kontainer: <b className="text-teal-800">Grade {grade}</b>
+              </span>
               <button
-                key={g}
                 type="button"
-                onClick={() => setGrade(g)}
-                className={`btn-field rounded-lg text-xs font-bold border cursor-pointer ${
-                  grade === g ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300'
-                }`}
+                onClick={() => {
+                  const next = !showGradeMenu;
+                  setShowGradeMenu(next);
+                  if (!next) {
+                    setGrade('A');
+                    setPhotoProofUrl('');
+                  }
+                }}
+                className="text-xs font-bold text-teal-700 underline cursor-pointer"
               >
-                Grade {g}
+                {showGradeMenu ? 'Reset ke Grade A' : 'Ada Kontaminasi? (Ubah Grade)'}
               </button>
-            ))}
+            </div>
+
+            {showGradeMenu && (
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                {['A', 'B', 'C'].map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGrade(g)}
+                    className={`btn-field rounded-lg text-xs font-bold border cursor-pointer ${
+                      grade === g ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300'
+                    }`}
+                  >
+                    Grade {g}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {(grade === 'B' || grade === 'C') && (

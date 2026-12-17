@@ -38,6 +38,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
   const [weightKg, setWeightKg] = useState('');
   const [isSortedBinary, setIsSortedBinary] = useState(true);
   const [grade, setGrade] = useState('A');
+  const [showGradeMenu, setShowGradeMenu] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [pendingList, setPendingList] = useState([]);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
@@ -124,6 +125,7 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
     await offlineDb.pendingWeighings.add(record);
     setWeightKg('');
     setGrade('A');
+    setShowGradeMenu(false);
     setPhotoUrl('');
     await loadFromIndexedDb();
     if (onQueueChanged) await onQueueChanged();
@@ -261,23 +263,44 @@ export default function OperatorWeighingView({ isOfflineSim, onQueueChanged }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">Penilaian Kebersihan (Grade)</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {GRADES.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setGrade(g.id)}
-                  className={`btn-field px-3 rounded-lg text-xs font-bold border cursor-pointer ${
-                    grade === g.id
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
-                  }`}
-                >
-                  {g.label}
-                </button>
-              ))}
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700">
+                Mutu: <b className="text-teal-800">Grade {grade}</b> {grade === 'A' ? '(Bersih • 100%)' : '(Potong Mutu + Wajib Foto)'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showGradeMenu;
+                  setShowGradeMenu(next);
+                  if (!next) {
+                    setGrade('A');
+                    setPhotoUrl('');
+                  }
+                }}
+                className="text-xs font-bold text-teal-700 underline cursor-pointer"
+              >
+                {showGradeMenu ? 'Reset ke Grade A (Bersih)' : 'Sampah Kotor? (Ubah Grade)'}
+              </button>
             </div>
+
+            {showGradeMenu && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+                {GRADES.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setGrade(g.id)}
+                    className={`btn-field px-3 rounded-lg text-xs font-bold border cursor-pointer ${
+                      grade === g.id
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {(grade === 'B' || grade === 'C') && (

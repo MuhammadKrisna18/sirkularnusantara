@@ -28,11 +28,11 @@ export default function CollectorView({ role, isOfflineSim }) {
       fetchPriceIndices(role)
     ]);
     setCollectors(boot.collectors || []);
-    setBatches(batchList);
+    const unlocked = batchList.filter((b) => b.status !== 'RECEIVED_LOCKED');
+    setBatches(unlocked);
     setMyTransactions(txList);
     setPriceIndices(prices);
-    const unlocked = batchList.find((b) => b.status !== 'RECEIVED_LOCKED');
-    if (unlocked && !selectedQr) setSelectedQr(unlocked.batch_qr_code);
+    if (unlocked.length > 0 && !selectedQr) setSelectedQr(unlocked[0].batch_qr_code);
   }
 
   useEffect(() => {
@@ -99,12 +99,18 @@ export default function CollectorView({ role, isOfflineSim }) {
             onChange={(e) => setSelectedQr(e.target.value)}
             className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs bg-white"
           >
-            <option value="">-- Pilih Batch QR --</option>
-            {batches.map((b) => (
-              <option key={b.id} value={b.batch_qr_code}>
-                {b.batch_qr_code} • {b.fraction_type} ({b.net_weight_kg} kg) [{b.status}]
-              </option>
-            ))}
+            {batches.length === 0 ? (
+              <option value="">-- Semua Batch QR sudah terjual / terkunci --</option>
+            ) : (
+              <>
+                <option value="">-- Pilih Batch QR Tersedia --</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.batch_qr_code}>
+                    {b.batch_qr_code} • {b.fraction_type} ({b.net_weight_kg} kg)
+                  </option>
+                ))}
+              </>
+            )}
           </select>
 
           <input

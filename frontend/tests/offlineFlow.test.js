@@ -5,8 +5,10 @@ import {
   fetchBootstrap,
   syncPendingWeighings,
   fetchUnbatchedWeighings,
+  fetchBatches,
   createBatchQr,
   scanBatchQr,
+  createCollectorPurchase,
   fetchCollectorTransactions,
   updatePriceIndex,
   recordDisposal
@@ -83,5 +85,21 @@ describe('Frontend Local IndexedDB — Integration & Unit Tests (PPL)', () => {
     });
     expect(disp.isAlert).toBe(true);
     expect(disp.record.variance_pct).toBe(4);
+  });
+
+  it('menyembunyikan QR RECEIVED_LOCKED dari daftar beli pengepul setelah transaksi selesai', async () => {
+    const before = await fetchBatches();
+    const availableBefore = before.filter((b) => b.status !== 'RECEIVED_LOCKED');
+    expect(availableBefore.some((b) => b.batch_qr_code === 'SN-QR-2026-001')).toBe(false);
+    expect(availableBefore.some((b) => b.batch_qr_code === 'SN-QR-2026-002')).toBe(true);
+
+    await createCollectorPurchase(
+      { collector_id: 2, batch_qr_code: 'SN-QR-2026-002', private_price_per_kg: 2100 },
+      'PENGEPUL'
+    );
+
+    const after = await fetchBatches();
+    const availableAfter = after.filter((b) => b.status !== 'RECEIVED_LOCKED');
+    expect(availableAfter.some((b) => b.batch_qr_code === 'SN-QR-2026-002')).toBe(false);
   });
 });
