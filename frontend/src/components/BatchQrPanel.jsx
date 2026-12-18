@@ -311,33 +311,45 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
         <h3 className="text-sm font-bold text-slate-900">Riwayat Batch QR ({batches.length})</h3>
         <div className="space-y-2">
-          {batches.map((b) => (
-            <div key={b.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs">
-              <div>
-                <p className="font-mono font-bold text-slate-900">{b.batch_qr_code}</p>
-                <p className="text-slate-600">{b.tps3r_name} • {b.fraction_type} • {b.net_weight_kg} kg</p>
+          {batches.map((b) => {
+            const isSelected = activeBatch?.batch_qr_code === b.batch_qr_code;
+            return (
+              <div
+                key={b.id}
+                className={`p-3 rounded-lg border flex items-center justify-between gap-2 text-xs ${
+                  isSelected ? 'border-teal-600 bg-teal-50/60' : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <div>
+                  <p className="font-mono font-bold text-slate-900">{b.batch_qr_code}</p>
+                  <p className="text-slate-600">{b.tps3r_name} • {b.fraction_type} • {b.net_weight_kg} kg</p>
+                </div>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span
+                    className={`px-2 py-0.5 rounded-full font-bold ${
+                      b.status === 'RECEIVED_LOCKED' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'
+                    }`}
+                  >
+                    {b.status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveBatch(b);
+                      setScanCode(b.batch_qr_code);
+                      setScanResult(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                      isSelected ? 'bg-slate-900 text-white' : 'bg-teal-700 text-white'
+                    }`}
+                  >
+                    {isSelected ? 'Terpilih' : 'Pilih QR'}
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-col items-end gap-1 shrink-0">
-                <span
-                  className={`px-2 py-0.5 rounded-full font-bold ${
-                    b.status === 'RECEIVED_LOCKED' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'
-                  }`}
-                >
-                  {b.status}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveBatch(b);
-                    setScanCode(b.batch_qr_code);
-                  }}
-                  className="text-teal-700 font-bold underline cursor-pointer"
-                >
-                  Pilih QR
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
