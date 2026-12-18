@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { QrCode, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
-import { createBatchQr, fetchBatches, fetchUnbatchedWeighings, scanBatchQr } from '../services/api';
+import { createBatchQr, fetchBatches, fetchUnbatchedWeighings } from '../services/api';
 import CustomSelect from './CustomSelect';
 
 export default function BatchQrPanel({ role, isOfflineSim }) {
@@ -13,7 +13,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rId, setTps3rId] = useState('');
   const [fractionType, setFractionType] = useState('');
   const [activeBatch, setActiveBatch] = useState(null);
-  const [scanResult, setScanResult] = useState(null);
   const [formMsg, setFormMsg] = useState(null);
 
   async function loadData() {
@@ -135,25 +134,14 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
     }
   }
 
-  async function handleTestLockedScan() {
-    if (isOfflineSim) {
-      setScanResult({ ok: false, message: 'Verifikasi QR membutuhkan koneksi Online.' });
-      return;
-    }
-    const res = await scanBatchQr('SN-QR-2026-001', 'RECEIVED_LOCKED', role);
-    setScanResult(res);
-    await loadData();
-  }
-
   return (
     <div className="space-y-3">
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-          <ScanLine size={18} className="text-teal-700" />
-          Scan & Anti-Double Counting
-        </h2>
-
-        {activeBatch && (
+      {activeBatch && (
+        <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
+          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <QrCode size={18} className="text-teal-700" />
+            Preview Batch QR Terpilih
+          </h2>
           <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div className="bg-white p-1.5 rounded-lg border border-slate-200 shrink-0">
               <QRCodeSVG value={activeBatch.batch_qr_code} size={72} />
@@ -170,33 +158,12 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
                 }`}
               >
                 {activeBatch.status === 'RECEIVED_LOCKED' && <Lock size={11} />}
-                {activeBatch.status}
+                {activeBatch.status === 'RECEIVED_LOCKED' ? 'SUDAH DIBELI PENGEPUL' : 'SIAP DIBELI PENGEPUL'}
               </span>
             </div>
           </div>
-        )}
-
-        <button
-          type="button"
-          onClick={handleTestLockedScan}
-          className="w-full py-2.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer"
-        >
-          Uji Tolak Scan QR Terkunci (SN-QR-2026-001)
-        </button>
-
-        {scanResult && (
-          <div
-            className={`p-3 rounded-lg text-xs font-semibold flex items-center gap-2 ${
-              scanResult.ok
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                : 'bg-rose-50 text-rose-800 border border-rose-300'
-            }`}
-          >
-            {scanResult.ok ? <CheckCircle2 size={16} className="shrink-0" /> : <AlertTriangle size={16} className="shrink-0" />}
-            <span>{scanResult.message}</span>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -307,13 +274,12 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
                       b.status === 'RECEIVED_LOCKED' ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'
                     }`}
                   >
-                    {b.status}
+                    {b.status === 'RECEIVED_LOCKED' ? 'SUDAH DIBELI' : 'SIAP DIBELI'}
                   </span>
                   <button
                     type="button"
                     onClick={() => {
                       setActiveBatch(b);
-                      setScanResult(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${

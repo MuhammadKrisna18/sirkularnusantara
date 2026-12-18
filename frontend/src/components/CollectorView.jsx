@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Lock, ShieldAlert, CheckCircle2, AlertTriangle, Handshake } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Lock, ShieldAlert, CheckCircle2, AlertTriangle, Handshake, PackageCheck } from 'lucide-react';
 import {
   createCollectorPurchase,
   fetchBatches,
@@ -13,6 +13,7 @@ export default function CollectorView({ role, isOfflineSim }) {
   const [collectors, setCollectors] = useState([]);
   const [collectorId, setCollectorId] = useState('1');
   const [batches, setBatches] = useState([]);
+  const [selectedTpsId, setSelectedTpsId] = useState('');
   const [selectedQr, setSelectedQr] = useState('');
   const [privatePrice, setPrivatePrice] = useState('');
   const [notes, setNotes] = useState('');
@@ -33,12 +34,51 @@ export default function CollectorView({ role, isOfflineSim }) {
     setBatches(unlocked);
     setMyTransactions(txList);
     setPriceIndices(prices);
-    if (unlocked.length > 0 && !selectedQr) setSelectedQr(unlocked[0].batch_qr_code);
+
+    if (unlocked.length > 0) {
+      const validTpsIds = [...new Set(unlocked.map((b) => String(b.tps3r_id)))];
+      const nextTpsId = validTpsIds.includes(String(selectedTpsId)) ? String(selectedTpsId) : validTpsIds[0];
+      setSelectedTpsId(nextTpsId);
+
+      const batchesInTps = unlocked.filter((b) => String(b.tps3r_id) === nextTpsId);
+      const stillValidQr = batchesInTps.some((b) => b.batch_qr_code === selectedQr);
+      setSelectedQr(stillValidQr ? selectedQr : batchesInTps[0]?.batch_qr_code || '');
+    } else {
+      setSelectedTpsId('');
+      setSelectedQr('');
+    }
   }
 
   useEffect(() => {
     loadAll(collectorId);
   }, [collectorId, isOfflineSim]);
+
+  const availableTpsOptions = useMemo(() => {
+    const seen = new Map();
+    batches.forEach((b) => {
+      const key = String(b.tps3r_id);
+      if (!seen.has(key)) {
+        seen.set(key, { value: key, label: b.tps3r_name });
+      }
+    });
+    return Array.from(seen.values());
+  }, [batches]);
+
+  const batchesForSelectedTps = useMemo(
+    () => batches.filter((b) => String(b.tps3r_id) === String(selectedTpsId)),
+    [batches, selectedTpsId]
+  );
+
+  const selectedBatchDetail = useMemo(
+    () => batchesForSelectedTps.find((b) => b.batch_qr_code === selectedQr) || null,
+    [batchesForSelectedTps, selectedQr]
+  );
+
+  function handleTpsChange(nextTpsId) {
+    setSelectedTpsId(nextTpsId);
+    const firstBatch = batches.find((b) => String(b.tps3r_id) === String(nextTpsId));
+    setSelectedQr(firstBatch?.batch_qr_code || '');
+  }
 
   async function handlePurchase(e) {
     e.preventDefault();
@@ -61,7 +101,7 @@ export default function CollectorView({ role, isOfflineSim }) {
       setSelectedQr('');
       setFeedback({
         ok: true,
-        text: 'Pembelian privat tercatat & Batch QR dikunci. Harga hanya terlihat oleh Anda.'
+        text: 'Pembelian privat tercatat & batch berhasil dibeli. Harga hanya terlihat oleh Anda.'
       });
       await loadAll(collectorId);
     } catch (err) {
@@ -79,7 +119,7 @@ export default function CollectorView({ role, isOfflineSim }) {
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Handshake size={18} className="text-teal-700" />
-          Serah Terima Batch QR & Harga Privat
+          Pembelian Sampah TPS3R (Harga Privat)
         </h2>
 
         <CustomSelect
@@ -91,20 +131,46 @@ export default function CollectorView({ role, isOfflineSim }) {
 
         {batches.length === 0 ? (
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-            Semua Batch QR sudah terjual / terkunci. Buat Batch QR baru di peran <b>Operator TPS3R</b> terlebih dahulu.
+            Semua Batch sampah sudah terjual. Buat Batch baru di peran <b>Operator TPS3R</b> terlebih dahulu.
           </div>
         ) : (
           <form onSubmit={handlePurchase} className="space-y-3">
             <CustomSelect
+              value={selectedTpsId}
+              onChange={handleTpsChange}
+              options={availableTpsOptions}
+              title="Pilih Asal TPS3R"
+            />
+
+            <CustomSelect
               value={selectedQr}
               onChange={setSelectedQr}
-              options={batches.map((b) => ({
+              options={batchesForSelectedTps.map((b) => ({
                 value: b.batch_qr_code,
-                label: `${b.batch_qr_code} • ${b.fraction_type} (${b.net_weight_kg} kg)`
+                label: `${b.fraction_type} • ${b.net_weight_kg} kg (${b.batch_qr_code})`
               }))}
-              placeholder="-- Pilih Batch QR Tersedia --"
-              title="Pilih Batch QR Tersedia"
+              placeholder="-- Pilih Batch Tersedia --"
+              title="Pilih Jenis Sampah & Batch"
             />
+
+            {selectedBatchDetail && (
+              <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5 text-xs">
+                <p className="font-bold text-teal-900 flex items-center gap-1.5">
+                  <PackageCheck size={15} className="text-teal-700" />
+                  Detail Batch Siap Beli
+                </p>
+                <div className="grid grid-cols-2 gap-1 text-slate-700">
+                  <span>Asal TPS3R:</span>
+                  <span className="font-bold text-right text-slate-900">{selectedBatchDetail.tps3r_name}</span>
+                  <span>Jenis Sampah:</span>
+                  <span className="font-bold text-right text-slate-900">{selectedBatchDetail.fraction_type}</span>
+                  <span>Berat Tersedia:</span>
+                  <span className="font-bold text-right text-teal-800">{selectedBatchDetail.net_weight_kg} kg</span>
+                  <span>Kode Batch:</span>
+                  <span className="font-mono font-bold text-right text-slate-900">{selectedBatchDetail.batch_qr_code}</span>
+                </div>
+              </div>
+            )}
 
             <input
               type="number"
@@ -135,7 +201,7 @@ export default function CollectorView({ role, isOfflineSim }) {
             )}
 
             <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
-              Terima Batch & Kunci QR (Privat)
+              Beli Batch Ini (Harga Privat)
             </button>
           </form>
         )}
