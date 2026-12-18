@@ -89,50 +89,56 @@ export default function CollectorView({ role, isOfflineSim }) {
           title="Pilih Akun Pengepul"
         />
 
-        <form onSubmit={handlePurchase} className="space-y-3">
-          <CustomSelect
-            value={selectedQr}
-            onChange={setSelectedQr}
-            options={batches.map((b) => ({
-              value: b.batch_qr_code,
-              label: `${b.batch_qr_code} • ${b.fraction_type} (${b.net_weight_kg} kg)`
-            }))}
-            placeholder={batches.length === 0 ? '-- Semua Batch QR sudah terjual / terkunci --' : '-- Pilih Batch QR Tersedia --'}
-            title="Pilih Batch QR Tersedia"
-          />
+        {batches.length === 0 ? (
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Semua Batch QR sudah terjual / terkunci. Buat Batch QR baru di peran <b>Operator TPS3R</b> terlebih dahulu.
+          </div>
+        ) : (
+          <form onSubmit={handlePurchase} className="space-y-3">
+            <CustomSelect
+              value={selectedQr}
+              onChange={setSelectedQr}
+              options={batches.map((b) => ({
+                value: b.batch_qr_code,
+                label: `${b.batch_qr_code} • ${b.fraction_type} (${b.net_weight_kg} kg)`
+              }))}
+              placeholder="-- Pilih Batch QR Tersedia --"
+              title="Pilih Batch QR Tersedia"
+            />
 
-          <input
-            type="number"
-            min="1"
-            value={privatePrice}
-            onChange={(e) => setPrivatePrice(e.target.value)}
-            placeholder="Harga Beli Pribadi (Rp / kg)"
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
-          />
+            <input
+              type="number"
+              min="1"
+              value={privatePrice}
+              onChange={(e) => setPrivatePrice(e.target.value)}
+              placeholder="Harga Beli Pribadi (Rp / kg)"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
+            />
 
-          <input
-            type="text"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Catatan privat (opsional)"
-            className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs"
-          />
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Catatan privat (opsional)"
+              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs"
+            />
 
-          {feedback && (
-            <div
-              className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                feedback.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
-              }`}
-            >
-              {feedback.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-              {feedback.text}
-            </div>
-          )}
+            {feedback && (
+              <div
+                className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                  feedback.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
+                }`}
+              >
+                {feedback.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                {feedback.text}
+              </div>
+            )}
 
-          <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
-            Terima Batch & Kunci QR (Privat)
-          </button>
-        </form>
+            <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
+              Terima Batch & Kunci QR (Privat)
+            </button>
+          </form>
+        )}
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
