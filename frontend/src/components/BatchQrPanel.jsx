@@ -13,7 +13,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rId, setTps3rId] = useState('');
   const [fractionType, setFractionType] = useState('');
   const [activeBatch, setActiveBatch] = useState(null);
-  const [scanCode, setScanCode] = useState('SN-QR-2026-001');
   const [scanResult, setScanResult] = useState(null);
   const [formMsg, setFormMsg] = useState(null);
 
@@ -136,14 +135,12 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
     }
   }
 
-  async function handleScan(codeToScan) {
-    const code = (codeToScan ?? scanCode).trim();
-    if (!code) return;
+  async function handleTestLockedScan() {
     if (isOfflineSim) {
       setScanResult({ ok: false, message: 'Verifikasi QR membutuhkan koneksi Online.' });
       return;
     }
-    const res = await scanBatchQr(code, 'RECEIVED_LOCKED', role);
+    const res = await scanBatchQr('SN-QR-2026-001', 'RECEIVED_LOCKED', role);
     setScanResult(res);
     await loadData();
   }
@@ -179,32 +176,12 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
           </div>
         )}
 
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={scanCode}
-            onChange={(e) => setScanCode(e.target.value)}
-            placeholder="SN-QR-2026-001"
-            className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-xs font-mono"
-          />
-          <button
-            type="button"
-            onClick={() => handleScan()}
-            className="btn-field px-4 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0"
-          >
-            Scan & Kunci
-          </button>
-        </div>
-
         <button
           type="button"
-          onClick={() => {
-            setScanCode('SN-QR-2026-001');
-            handleScan('SN-QR-2026-001');
-          }}
-          className="w-full py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer"
+          onClick={handleTestLockedScan}
+          className="w-full py-2.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 text-xs font-bold cursor-pointer"
         >
-          Uji Scan QR Terkunci (SN-QR-2026-001)
+          Uji Tolak Scan QR Terkunci (SN-QR-2026-001)
         </button>
 
         {scanResult && (
@@ -336,7 +313,6 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
                     type="button"
                     onClick={() => {
                       setActiveBatch(b);
-                      setScanCode(b.batch_qr_code);
                       setScanResult(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
