@@ -20,10 +20,11 @@ describe('Frontend Local IndexedDB — Integration & Unit Tests (PPL)', () => {
     await offlineDb.open();
   });
 
-  it('memuat 12 TPS3R dan 3 KK warga dengan 3 posisi berbeda saat bootstrap', async () => {
+  it('memuat 12 TPS3R, 24 KK warga tersebar merata, dan 2 pengepul saat bootstrap', async () => {
     const boot = await fetchBootstrap();
     expect(boot.tps3rUnits).toHaveLength(12);
-    expect(boot.households).toHaveLength(3);
+    expect(boot.households).toHaveLength(24);
+    expect(boot.collectors).toHaveLength(2);
   });
 
   it('menyimpan timbangan luring dan melakukan sync ke saldo warga secara idempoten', async () => {
