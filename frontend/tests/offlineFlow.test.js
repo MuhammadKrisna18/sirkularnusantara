@@ -94,6 +94,13 @@ describe('Frontend Local IndexedDB — Integration & Unit Tests (PPL)', () => {
     expect(availableBefore.some((b) => b.batch_qr_code === 'SN-QR-2026-001')).toBe(false);
     expect(availableBefore.some((b) => b.batch_qr_code === 'SN-QR-2026-002')).toBe(true);
 
+    await expect(
+      createCollectorPurchase(
+        { collector_id: 2, batch_qr_code: 'SN-QR-2026-002', private_price_per_kg: 1000 },
+        'PENGEPUL'
+      )
+    ).rejects.toThrow(/batas bawah acuan/i);
+
     await createCollectorPurchase(
       { collector_id: 2, batch_qr_code: 'SN-QR-2026-002', private_price_per_kg: 2100 },
       'PENGEPUL'

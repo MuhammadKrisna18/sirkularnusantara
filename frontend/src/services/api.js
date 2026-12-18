@@ -342,6 +342,12 @@ export async function createCollectorPurchase(payload, role = 'PENGEPUL') {
   if (!Number.isFinite(price) || price <= 0) {
     throw new Error('Harga beli pengepul harus lebih dari 0.');
   }
+  const priceRule = await offlineDb.priceIndices.where('fraction_type').equals(batch.fraction_type).first();
+  if (priceRule && Number(priceRule.min_price_rp) > 0 && price < Number(priceRule.min_price_rp)) {
+    throw new Error(
+      `Harga beli ${batch.fraction_type} tidak boleh di bawah batas bawah acuan (Rp ${Number(priceRule.min_price_rp).toLocaleString('id-ID')}/kg).`
+    );
+  }
   const total_value_private = Math.round(Number(batch.net_weight_kg) * price);
   const id = await offlineDb.collectorTransactions.add({
     collector_id: Number(payload.collector_id),
