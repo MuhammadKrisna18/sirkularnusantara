@@ -1,20 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { QrCode, ScanLine, Lock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { offlineDb } from '../db/offlineDb';
 import { createBatchQr, fetchBatches, fetchUnbatchedWeighings, scanBatchQr } from '../services/api';
 import CustomSelect from './CustomSelect';
 
-const FRACTIONS = ['ORGANIK', 'PLASTIK', 'LOGAM', 'KERTAS', 'RESIDU'];
-
 export default function BatchQrPanel({ role, isOfflineSim }) {
   const [tps3rList, setTps3rList] = useState([]);
   const [batches, setBatches] = useState([]);
-  const [unbatched, setUnbatched] = useState([]);
+  const [allUnbatched, setAllUnbatched] = useState([]);
   const [selectedWeighingIds, setSelectedWeighingIds] = useState([]);
-  const [tps3rId, setTps3rId] = useState('1');
-  const [fractionType, setFractionType] = useState('PLASTIK');
-  const [grossWeightKg, setGrossWeightKg] = useState('');
+  const [tps3rId, setTps3rId] = useState('');
+  const [fractionType, setFractionType] = useState('');
   const [activeBatch, setActiveBatch] = useState(null);
   const [scanCode, setScanCode] = useState('SN-QR-2026-001');
   const [scanResult, setScanResult] = useState(null);
@@ -23,40 +20,88 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
   async function loadData() {
     const units = await offlineDb.tps3rUnits.toArray();
     setTps3rList(units);
-    if (units.length > 0 && !tps3rId) setTps3rId(String(units[0].id));
     if (!isOfflineSim) {
       const [list, pendingWeighings] = await Promise.all([
         fetchBatches(role),
-        fetchUnbatchedWeighings(tps3rId, fractionType, role)
+        fetchUnbatchedWeighings(null, null, role)
       ]);
       setBatches(list);
-      setUnbatched(pendingWeighings);
+      setAllUnbatched(pendingWeighings);
       if (list.length > 0 && !activeBatch) setActiveBatch(list[0]);
+
+      if (pendingWeighings.length > 0) {
+        const validTpsIds = [...new Set(pendingWeighings.map((w) => String(w.tps3r_id)))];
+        const nextTpsId = validTpsIds.includes(String(tps3rId)) ? String(tps3rId) : validTpsIds[0];
+        setTps3rId(nextTpsId);
+
+        const validFractions = [
+          ...new Set(pendingWeighings.filter((w) => String(w.tps3r_id) === nextTpsId).map((w) => w.fraction_type))
+        ];
+        const nextFraction = validFractions.includes(fractionType) ? fractionType : validFractions[0] || '';
+        setFractionType(nextFraction);
+      } else {
+        setTps3rId('');
+        setFractionType('');
+      }
     }
   }
 
   useEffect(() => {
     setSelectedWeighingIds([]);
     loadData();
-  }, [isOfflineSim, tps3rId, fractionType]);
+  }, [isOfflineSim]);
+
+  const availableTps3rOptions = useMemo(() => {
+    const tpsIdsWithWaste = new Set(allUnbatched.map((w) => String(w.tps3r_id)));
+    return tps3rList
+      .filter((u) => tpsIdsWithWaste.has(String(u.id)))
+      .map((u) => ({ value: String(u.id), label: `${u.code} — ${u.name}` }));
+  }, [tps3rList, allUnbatched]);
+
+  const availableFractionOptions = useMemo(() => {
+    const fracs = [
+      ...new Set(allUnbatched.filter((w) => String(w.tps3r_id) === String(tps3rId)).map((w) => w.fraction_type))
+    ];
+    return fracs.map((f) => ({ value: f, label: f }));
+  }, [allUnbatched, tps3rId]);
+
+  const unbatchedForSelection = useMemo(
+    () =>
+      allUnbatched.filter(
+        (w) => String(w.tps3r_id) === String(tps3rId) && w.fraction_type === fractionType
+      ),
+    [allUnbatched, tps3rId, fractionType]
+  );
+
+  const selectedTotalKg = useMemo(() => {
+    const total = unbatchedForSelection
+      .filter((item) => selectedWeighingIds.includes(item.id))
+      .reduce((sum, item) => sum + Number(item.weight_kg), 0);
+    return Number(total.toFixed(2));
+  }, [unbatchedForSelection, selectedWeighingIds]);
+
+  function handleTpsChange(nextTpsId) {
+    setTps3rId(nextTpsId);
+    setSelectedWeighingIds([]);
+    const fracs = [
+      ...new Set(allUnbatched.filter((w) => String(w.tps3r_id) === String(nextTpsId)).map((w) => w.fraction_type))
+    ];
+    setFractionType(fracs[0] || '');
+  }
+
+  function handleFractionChange(nextFraction) {
+    setFractionType(nextFraction);
+    setSelectedWeighingIds([]);
+  }
 
   function toggleWeighingSelection(w) {
-    const exists = selectedWeighingIds.includes(w.id);
-    const nextIds = exists
-      ? selectedWeighingIds.filter((id) => id !== w.id)
-      : [...selectedWeighingIds, w.id];
-    setSelectedWeighingIds(nextIds);
-    const total = unbatched
-      .filter((item) => nextIds.includes(item.id))
-      .reduce((sum, item) => sum + Number(item.weight_kg), 0);
-    setGrossWeightKg(total > 0 ? String(Number(total.toFixed(2))) : '');
+    setSelectedWeighingIds((prev) =>
+      prev.includes(w.id) ? prev.filter((id) => id !== w.id) : [...prev, w.id]
+    );
   }
 
   function selectAllUnbatched() {
-    const allIds = unbatched.map((w) => w.id);
-    setSelectedWeighingIds(allIds);
-    const total = unbatched.reduce((sum, item) => sum + Number(item.weight_kg), 0);
-    setGrossWeightKg(total > 0 ? String(Number(total.toFixed(2))) : '');
+    setSelectedWeighingIds(unbatchedForSelection.map((w) => w.id));
   }
 
   async function handleCreateBatch(e) {
@@ -65,9 +110,8 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       setFormMsg({ ok: false, text: 'Aktifkan mode Online untuk generate Batch QR.' });
       return;
     }
-    const weight = Number(grossWeightKg);
-    if (!Number.isFinite(weight) || weight <= 0) {
-      setFormMsg({ ok: false, text: 'Pilih setoran warga atau isi berat > 0 kg.' });
+    if (selectedWeighingIds.length === 0 || selectedTotalKg <= 0) {
+      setFormMsg({ ok: false, text: 'Centang minimal 1 setoran warga terlebih dahulu.' });
       return;
     }
 
@@ -76,7 +120,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
         {
           tps3r_id: Number(tps3rId),
           fraction_type: fractionType,
-          gross_weight_kg: weight,
+          gross_weight_kg: selectedTotalKg,
           grade: 'A',
           photo_proof_url: null,
           weighing_ids: selectedWeighingIds
@@ -85,8 +129,7 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
       );
       setActiveBatch(res.batch);
       setSelectedWeighingIds([]);
-      setGrossWeightKg('');
-      setFormMsg({ ok: true, text: `Batch QR ${res.batch.batch_qr_code} berhasil dibuat.` });
+      setFormMsg({ ok: true, text: `Batch QR ${res.batch.batch_qr_code} (${selectedTotalKg} kg) berhasil dibuat.` });
       await loadData();
     } catch (err) {
       setFormMsg({ ok: false, text: err.message });
@@ -184,55 +227,44 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
           Buat Batch QR Baru (Dari Timbangan Warga)
         </h2>
 
-        <form onSubmit={handleCreateBatch} className="space-y-3">
-          <CustomSelect
-            value={tps3rId}
-            onChange={setTps3rId}
-            options={tps3rList.map((u) => ({ value: u.id, label: `${u.code} — ${u.name}` }))}
-            title="Pilih Unit TPS3R"
-          />
+        {allUnbatched.length === 0 ? (
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+            Belum ada setoran warga yang menunggu dikemas. Silakan timbang & Sync di tab <b>Timbang Warga</b> terlebih dahulu.
+          </div>
+        ) : (
+          <form onSubmit={handleCreateBatch} className="space-y-3">
+            <CustomSelect
+              value={tps3rId}
+              onChange={handleTpsChange}
+              options={availableTps3rOptions}
+              title="Pilih TPS3R (Yang Ada Setoran)"
+            />
 
-          <div className="grid grid-cols-2 gap-2">
             <CustomSelect
               value={fractionType}
-              onChange={setFractionType}
-              options={FRACTIONS.map((f) => ({ value: f, label: f }))}
-              title="Pilih Fraksi Sampah"
+              onChange={handleFractionChange}
+              options={availableFractionOptions}
+              title="Pilih Jenis Sampah (Yang Ada Setoran)"
             />
-            <input
-              type="number"
-              step="0.1"
-              min="0.1"
-              value={grossWeightKg}
-              onChange={(e) => setGrossWeightKg(e.target.value)}
-              placeholder="Berat Total (kg)"
-              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-sm font-bold"
-            />
-          </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-slate-800">
-                Setoran Warga Belum Masuk Batch ({unbatched.length})
-              </p>
-              {unbatched.length > 0 && (
-                <button
-                  type="button"
-                  onClick={selectAllUnbatched}
-                  className="text-xs font-bold text-teal-700 underline cursor-pointer"
-                >
-                  Pilih Semua
-                </button>
-              )}
-            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold text-slate-800">
+                  Setoran Warga Tersedia ({unbatchedForSelection.length})
+                </p>
+                {unbatchedForSelection.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={selectAllUnbatched}
+                    className="text-xs font-bold text-teal-700 underline cursor-pointer"
+                  >
+                    Pilih Semua
+                  </button>
+                )}
+              </div>
 
-            {unbatched.length === 0 ? (
-              <p className="text-xs text-slate-500">
-                Belum ada timbangan baru untuk TPS3R & fraksi ini.
-              </p>
-            ) : (
               <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                {unbatched.map((w) => {
+                {unbatchedForSelection.map((w) => {
                   const checked = selectedWeighingIds.includes(w.id);
                   return (
                     <button
@@ -251,24 +283,29 @@ export default function BatchQrPanel({ role, isOfflineSim }) {
                   );
                 })}
               </div>
-            )}
-          </div>
 
-          {formMsg && (
-            <div
-              className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-                formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
-              }`}
-            >
-              {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-              {formMsg.text}
+              <div className="pt-1 border-t border-slate-200 flex items-center justify-between text-xs">
+                <span className="text-slate-600 font-medium">Total Berat Terpilih</span>
+                <span className="font-extrabold text-teal-800 text-sm">{selectedTotalKg} kg</span>
+              </div>
             </div>
-          )}
 
-          <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
-            Generate Batch QR-Code
-          </button>
-        </form>
+            {formMsg && (
+              <div
+                className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                  formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
+                }`}
+              >
+                {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+                {formMsg.text}
+              </div>
+            )}
+
+            <button type="submit" className="btn-field w-full rounded-xl bg-teal-700 text-white font-bold text-sm cursor-pointer">
+              Generate Batch QR-Code ({selectedTotalKg} kg)
+            </button>
+          </form>
+        )}
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2">
