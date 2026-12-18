@@ -1,23 +1,13 @@
 import { useEffect, useState } from 'react';
-import { TrendingUp, Truck, ShieldCheck, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { offlineDb } from '../db/offlineDb';
-import { fetchAuditLogs, fetchDashboardMov, fetchDisposals, recordDisposal } from '../services/api';
-import CustomSelect from './CustomSelect';
+import { TrendingUp, Truck, ShieldCheck } from 'lucide-react';
+import { fetchAuditLogs, fetchDashboardMov, fetchDisposals } from '../services/api';
 
 export default function GovernanceDashboardView({ role, isOfflineSim }) {
   const [mov, setMov] = useState(null);
   const [disposals, setDisposals] = useState([]);
-  const [tps3rList, setTps3rList] = useState([]);
-  const [tps3rId, setTps3rId] = useState('1');
-  const [tps3rResidueKg, setTps3rResidueKg] = useState('');
-  const [tpaWeighbridgeKg, setTpaWeighbridgeKg] = useState('');
-  const [truckPlate, setTruckPlate] = useState('K 8124 AB');
-  const [formMsg, setFormMsg] = useState(null);
   const [logs, setLogs] = useState([]);
 
   async function loadAll() {
-    const units = await offlineDb.tps3rUnits.toArray();
-    setTps3rList(units);
     if (isOfflineSim) return;
     const [movData, dispRows, auditRows] = await Promise.all([
       fetchDashboardMov(role),
@@ -32,36 +22,6 @@ export default function GovernanceDashboardView({ role, isOfflineSim }) {
   useEffect(() => {
     loadAll();
   }, [role, isOfflineSim]);
-
-  async function handleAddDisposal(e) {
-    e.preventDefault();
-    if (isOfflineSim) {
-      setFormMsg({ ok: false, text: 'Aktifkan mode Online untuk mencatat residu TPA.' });
-      return;
-    }
-    try {
-      const res = await recordDisposal(
-        {
-          tps3r_id: Number(tps3rId),
-          tps3r_residue_kg: Number(tps3rResidueKg),
-          tpa_weighbridge_kg: Number(tpaWeighbridgeKg),
-          truck_plate: truckPlate
-        },
-        role
-      );
-      setTps3rResidueKg('');
-      setTpaWeighbridgeKg('');
-      setFormMsg({
-        ok: !res.isAlert,
-        text: res.isAlert
-          ? `PERINGATAN: Selisih ${res.record.variance_pct}% melebihi batas 3%!`
-          : `Tercatat normal (selisih ${res.record.variance_pct}% <= 3%).`
-      });
-      await loadAll();
-    } catch (err) {
-      setFormMsg({ ok: false, text: err.message });
-    }
-  }
 
   return (
     <div className="space-y-3">
@@ -97,61 +57,11 @@ export default function GovernanceDashboardView({ role, isOfflineSim }) {
         </div>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-2.5">
         <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
           <Truck size={18} className="text-teal-700" />
-          Cek Residu TPS3R vs TPA (Batas 3%)
+          Monitoring Residu TPS3R vs TPA (Batas 3%)
         </h2>
-
-        <form onSubmit={handleAddDisposal} className="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <CustomSelect
-            value={tps3rId}
-            onChange={setTps3rId}
-            options={tps3rList.map((u) => ({ value: u.id, label: `${u.code} - ${u.name}` }))}
-            title="Pilih Unit TPS3R"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="number"
-              min="1"
-              value={tps3rResidueKg}
-              onChange={(e) => setTps3rResidueKg(e.target.value)}
-              placeholder="Residu TPS3R (kg)"
-              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
-            />
-            <input
-              type="number"
-              min="1"
-              value={tpaWeighbridgeKg}
-              onChange={(e) => setTpaWeighbridgeKg(e.target.value)}
-              placeholder="Timbang TPA (kg)"
-              className="btn-field w-full rounded-lg border border-slate-300 px-3 text-xs font-bold"
-            />
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={truckPlate}
-              onChange={(e) => setTruckPlate(e.target.value)}
-              placeholder="Plat Truk"
-              className="btn-field flex-1 rounded-lg border border-slate-300 px-3 text-xs font-mono"
-            />
-            <button type="submit" className="btn-field px-4 rounded-lg bg-teal-700 text-white text-xs font-bold cursor-pointer">
-              Catat & Cek
-            </button>
-          </div>
-        </form>
-
-        {formMsg && (
-          <div
-            className={`p-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
-              formMsg.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-rose-50 text-rose-800 border border-rose-300'
-            }`}
-          >
-            {formMsg.ok ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-            {formMsg.text}
-          </div>
-        )}
 
         <div className="space-y-2">
           {disposals.map((d) => {
